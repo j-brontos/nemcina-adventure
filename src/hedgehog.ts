@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import {installControls} from './controls';
 import {forest,complete,loadProgress,saveProgress} from './campaign';
 export class Hedgehog extends Phaser.Scene {
  constructor(){super('hedgehog');}
@@ -18,7 +19,7 @@ export class Hedgehog extends Phaser.Scene {
  const ground=this.physics.add.staticGroup();for(let x=64;x<2200;x+=128)ground.create(x,500,'ground');
  for(const [x,y] of [[300,410],[470,350],[640,410],[1000,410],[1170,350],[1340,410]])ground.create(x,y,'ground');
  this.player=this.physics.add.image(90,450,'dino').setCollideWorldBounds(true);this.physics.add.collider(this.player,ground);
- this.cameras.main.setBounds(0,0,2200,540).startFollow(this.player,true,.1,.1);this.keys=this.input.keyboard!.createCursorKeys();
+ this.cameras.main.setBounds(0,0,2200,540).startFollow(this.player,true,.1,.1);
  const npc=this.add.text(780,420,'🦔',{fontSize:'48px'}).setInteractive();
  npc.on('pointerdown',()=>{if(!this.started||this.done||Math.abs(this.player.x-800)>120)return;if(this.stage===0)this.next();else if(this.stage===2)this.next();else this.speak(this.task());});
  const ids=['roter-apfel','gruene-birne','braune-kastanie'];const words=['DER APFEL','DIE BIRNE','DIE KASTANIE'];
@@ -26,8 +27,7 @@ export class Hedgehog extends Phaser.Scene {
  this.add.text(220,420,'🏠',{fontSize:'48px'});this.add.text(1900,420,'🏠',{fontSize:'48px'});
  this.hud=this.add.text(20,16,'▶ START',{fontSize:'25px',color:'#163c30',backgroundColor:'#fff',padding:{x:12,y:8}}).setScrollFactor(0).setDepth(20).setInteractive().on('pointerdown',()=>{if(this.done)return;this.started=true;this.hud.setText('🔊 '+this.task());this.speak(this.task());});
  this.add.text(850,16,'⌂',{fontSize:'32px',backgroundColor:'#254f48',padding:{x:12,y:6}}).setScrollFactor(0).setDepth(21).setInteractive().on('pointerdown',()=>{if('speechSynthesis' in window)speechSynthesis.cancel();this.scene.start('campaign');});
- if(this.input.manager.pointers.length<3)this.input.addPointer(2);
- for(const [x,label,key] of [[45,'◀','left'],[145,'▶','right'],[850,'↑','jump']] as const){const b=this.add.text(x,430,label,{fontSize:'42px',backgroundColor:'#254f48',padding:{x:18,y:10}}).setScrollFactor(0).setDepth(10).setInteractive();b.on('pointerdown',()=>this.held[key]=true);b.on('pointerup',()=>this.held[key]=false);b.on('pointerout',()=>this.held[key]=false);}
+  const controls=installControls(this);this.keys=controls.keys;this.held=controls.held;
  }
  update(){if(!this.started||this.done)return;const left=this.keys.left.isDown||this.held.left,right=this.keys.right.isDown||this.held.right;this.player.setVelocityX(left?-240:right?240:0);const body=this.player.body as Phaser.Physics.Arcade.Body;if((this.keys.up.isDown||this.held.jump)&&body.blocked.down)this.player.setVelocityY(-550);if(this.stage===3&&((this.direction===0&&this.player.x<260)||(this.direction===1&&this.player.x>1900))){this.done=true;this.player.setVelocity(0);saveProgress(complete(forest[4],loadProgress()));this.hud.setText('SUPER! ★ HERBSTWALD');this.speak('Du hast den Igel gerettet!');}}
 }
