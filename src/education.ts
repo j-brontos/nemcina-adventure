@@ -5,10 +5,14 @@ export const items = [
  {id:'pear',de:'die Birne',image:'gruene-birne.webp',audio:'die_20Birne.mp3'}
 ] as const;
 export type Item = typeof items[number];
+export function shuffled<T>(values:readonly T[]):T[]{
+ const result=[...values];for(let i=result.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[result[i],result[j]]=[result[j],result[i]];}return result;
+}
 export class Mission {
+ readonly order=shuffled(items);
  index=0;
- get target(){return items[this.index];}
- get done(){return this.index>=items.length;}
+ get target(){return this.order[this.index];}
+ get done(){return this.index>=this.order.length;}
  collect(id:string){if(this.done||this.target.id!==id)return false;this.index++;return true;}
 }
 let active:HTMLAudioElement|undefined;
