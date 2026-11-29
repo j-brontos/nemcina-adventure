@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import {speakGerman,stopAudio} from './audio';
 import {installControls} from './controls';
 import {forest,complete,loadProgress,saveProgress} from './campaign';
 export class Rain extends Phaser.Scene {
@@ -11,7 +12,7 @@ export class Rain extends Phaser.Scene {
  private stage=0;private started=false;private done=false;
  private words=['DIE GUMMISTIEFEL','DER REGENSCHIRM','DER HUT'];
  private tasks=['ZIEH DIE GUMMISTIEFEL AN!','NIMM DEN REGENSCHIRM!','GEH ZUM ZIEL!'];
- private speak(text:string){if(!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='de-DE';u.rate=.85;speechSynthesis.speak(u);}
+ private speak(text:string){if(this.started)speakGerman(text);}
  create(){
  this.stage=0;this.started=false;this.done=false;this.held={left:false,right:false,jump:false};
  this.cameras.main.setBackgroundColor('#a9c3d2');
@@ -38,7 +39,8 @@ export class Rain extends Phaser.Scene {
  }
  this.add.text(1550,420,'🏁',{fontSize:'48px'});
  this.hud=this.add.text(20,16,'▶ START',{fontSize:'25px',color:'#163c30',backgroundColor:'#fff',padding:{x:12,y:8}}).setScrollFactor(0).setDepth(20).setInteractive().on('pointerdown',()=>{if(this.done)return;this.started=true;this.hud.setText('🔊 '+this.tasks[this.stage]);this.speak(this.tasks[this.stage]);});
- this.add.text(850,16,'⌂',{fontSize:'32px',backgroundColor:'#254f48',padding:{x:12,y:6}}).setScrollFactor(0).setDepth(21).setInteractive().on('pointerdown',()=>{if('speechSynthesis' in window)speechSynthesis.cancel();this.scene.start('campaign');});
+ this.add.text(850,16,'⌂',{fontSize:'32px',backgroundColor:'#254f48',padding:{x:12,y:6}}).setScrollFactor(0).setDepth(21).setInteractive().on('pointerdown',()=>{stopAudio();this.scene.start('campaign');});
+  this.events.once(Phaser.Scenes.Events.SHUTDOWN,stopAudio);
   const controls=installControls(this);this.keys=controls.keys;this.held=controls.held;
  }
  update(){if(!this.started||this.done)return;const left=this.keys.left.isDown||this.held.left,right=this.keys.right.isDown||this.held.right;this.player.setVelocityX(left?-240:right?240:0);const body=this.player.body as Phaser.Physics.Arcade.Body;if((this.keys.up.isDown||this.held.jump)&&body.blocked.down)this.player.setVelocityY(-550);if(this.stage===2&&this.player.x>1550){this.done=true;this.player.setVelocity(0);saveProgress(complete(forest[2],loadProgress()));this.hud.setText('SUPER! ★ LEVEL 3');this.speak('Das hast du geschafft!');}}
