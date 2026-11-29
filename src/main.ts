@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import {Squirrel} from './squirrel';
+import {Rain} from './rain';
 import {MissionEngine,bridgeObjectives} from './mission-engine';
 import {forest,complete,loadProgress,saveProgress,unlocked} from './campaign';
 class CampaignMenu extends Phaser.Scene {
@@ -9,10 +10,10 @@ class CampaignMenu extends Phaser.Scene {
   this.add.text(480,45,'HERBSTWALD',{fontSize:'40px',color:'#163c30'}).setOrigin(.5);
   const progress=loadProgress();
   forest.forEach((level,i)=>{
-   const open=unlocked(level,progress), ready=i<=1;
+   const open=unlocked(level,progress), ready=i<=2;
    const label=(progress.completed.includes(level.id)?'★ ':open?'▶ ':'🔒 ')+(i+1)+'. '+level.title;
    const button=this.add.text(480,125+i*75,label,{fontSize:'26px',color:open&&ready?'#ffffff':'#53685e',backgroundColor:open&&ready?'#254f48':'#dce8dc',padding:{x:18,y:12}}).setOrigin(.5);
-   if(open&&ready)button.setInteractive().on('pointerdown',()=>this.scene.start(i===0?'forest':'squirrel'));
+   if(open&&ready)button.setInteractive().on('pointerdown',()=>this.scene.start(['forest','squirrel','rain'][i]));
    if(!ready)this.add.text(810,125+i*75,'BALD',{fontSize:'16px',color:'#53685e'}).setOrigin(.5);
   });
  }
@@ -128,4 +129,4 @@ class Forest extends Phaser.Scene {
   if(this.repaired&&this.colorSolved&&this.player.x>1950){this.won=true;this.player.setVelocity(0);saveProgress(complete(forest[0],loadProgress()));this.hud.setText('SUPER! '+(this.secretFound?'★★':'★')+' LEVEL 1');this.speak('Das hast du geschafft!');this.add.text(480,230,'▶ KARTE',{fontSize:'36px',backgroundColor:'#254f48',padding:{x:24,y:16}}).setOrigin(.5).setScrollFactor(0).setDepth(30).setInteractive().on('pointerdown',()=>this.scene.start('campaign'));}
  }
 }
-new Phaser.Game({type:Phaser.AUTO,parent:'game',width:960,height:540,scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},physics:{default:'arcade',arcade:{gravity:{x:0,y:1000},debug:false}},scene:[CampaignMenu,Forest,Squirrel]});
+new Phaser.Game({type:Phaser.AUTO,parent:'game',width:960,height:540,scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},physics:{default:'arcade',arcade:{gravity:{x:0,y:1000},debug:false}},scene:[CampaignMenu,Forest,Squirrel,Rain]});
