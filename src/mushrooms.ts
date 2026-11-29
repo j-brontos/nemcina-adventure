@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import {installControls} from './controls';
 import {forest,complete,loadProgress,saveProgress} from './campaign';
 export class Mushrooms extends Phaser.Scene {
  constructor(){super('mushrooms');}
@@ -33,12 +34,11 @@ export class Mushrooms extends Phaser.Scene {
  if(color===this.targets[this.stage]){this.stage++;this.refresh();this.speak('Richtig! '+this.task());m.setAlpha(.55);}
  else{this.speak('Falsch. '+this.names[color]+'. '+this.task());m.setTint(0xff7777);this.time.delayedCall(600,()=>m.clearTint());}
  });
- this.cameras.main.setBounds(0,0,2300,540).startFollow(this.player,true,.1,.1);this.keys=this.input.keyboard!.createCursorKeys();
+ this.cameras.main.setBounds(0,0,2300,540).startFollow(this.player,true,.1,.1);
  this.add.text(2150,420,'🏁',{fontSize:'48px'});
  this.hud=this.add.text(20,16,'▶ START',{fontSize:'25px',color:'#163c30',backgroundColor:'#fff',padding:{x:12,y:8}}).setScrollFactor(0).setDepth(20).setInteractive().on('pointerdown',()=>{if(this.done)return;this.started=true;this.refresh();this.speak(this.task());});
  this.add.text(850,16,'⌂',{fontSize:'32px',backgroundColor:'#254f48',padding:{x:12,y:6}}).setScrollFactor(0).setDepth(21).setInteractive().on('pointerdown',()=>{if('speechSynthesis' in window)speechSynthesis.cancel();this.scene.start('campaign');});
- if(this.input.manager.pointers.length<3)this.input.addPointer(2);
- for(const [x,label,key] of [[45,'◀','left'],[145,'▶','right'],[850,'↑','jump']] as const){const b=this.add.text(x,430,label,{fontSize:'42px',backgroundColor:'#254f48',padding:{x:18,y:10}}).setScrollFactor(0).setDepth(10).setInteractive();b.on('pointerdown',()=>this.held[key]=true);b.on('pointerup',()=>this.held[key]=false);b.on('pointerout',()=>this.held[key]=false);}
+  const controls=installControls(this);this.keys=controls.keys;this.held=controls.held;
  }
  update(){if(!this.started||this.done)return;const left=this.keys.left.isDown||this.held.left,right=this.keys.right.isDown||this.held.right;this.player.setVelocityX(left?-240:right?240:0);const body=this.player.body as Phaser.Physics.Arcade.Body;if((this.keys.up.isDown||this.held.jump)&&body.blocked.down)this.player.setVelocityY(-550);if(this.stage===this.targets.length&&this.player.x>2150){this.done=true;this.player.setVelocity(0);saveProgress(complete(forest[3],loadProgress()));this.hud.setText('SUPER! ★ LEVEL 4');this.speak('Das hast du geschafft!');}}
 }
