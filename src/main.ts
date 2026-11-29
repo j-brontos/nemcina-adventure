@@ -1,64 +1,80 @@
 import Phaser from 'phaser';
-import {items, Mission, speak, shuffled} from './education';
+import {MissionEngine,bridgeObjectives} from './mission-engine';
+import {forest,complete,loadProgress,saveProgress} from './campaign';
 class Forest extends Phaser.Scene {
  private player!: Phaser.Physics.Arcade.Image;
  private keys!: Phaser.Types.Input.Keyboard.CursorKeys;
- private held = {left:false,right:false,jump:false};
- private mission=new Mission();
+ private held={left:false,right:false,jump:false};
+ private mission=new MissionEngine(bridgeObjectives);
  private hud!: Phaser.GameObjects.Text;
- private collectibles!: Phaser.Physics.Arcade.StaticGroup;
+ private inventory!: Phaser.GameObjects.Text;
  private started=false;
- private wrongUntil=0;
- private lastWrong?: Phaser.Physics.Arcade.Image;
- preload(){
-  for(const item of items)this.load.image(item.id,import.meta.env.BASE_URL+'library/images/'+item.image);
+ private repaired=false;
+ private won=false;
+ private checkpoint=90;
+ private ground!: Phaser.Physics.Arcade.StaticGroup;
+ private gate!: Phaser.Physics.Arcade.Image;
+ private speak(text:string){
+  if(!this.started||!('speechSynthesis' in window))return;
+  window.speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text.toLocaleLowerCase('de-DE'));u.lang='de-DE';u.rate=.85;
+  const voice=window.speechSynthesis.getVoices().find(v=>v.lang.startsWith('de'));if(voice)u.voice=voice;
+  window.speechSynthesis.speak(u);
  }
- create() {
-  this.cameras.main.setBackgroundColor('#b9e4df');
+ create(){
+  this.mission=new MissionEngine(bridgeObjectives);this.started=false;this.repaired=false;this.won=false;this.checkpoint=90;
+  this.cameras.main.setBackgroundColor('#c5e7dc');
   const g=this.make.graphics({x:0,y:0});
-  g.fillStyle(0x388b55).fillRoundedRect(0,0,48,40,12); g.fillStyle(0xffffff).fillCircle(35,10,5); g.generateTexture('dino',48,40); g.clear();
-  g.fillStyle(0x826344).fillRect(0,0,128,32); g.fillStyle(0x5da74b).fillRect(0,0,128,8); g.generateTexture('ground',128,32); g.destroy();
-  this.physics.world.setBounds(0,0,2400,540);
-  const ground=this.physics.add.staticGroup();
-  for(let x=64;x<2400;x+=128) ground.create(x,500,'ground');
-  for(const [x,y] of [[350,400],[570,330],[850,400],[1100,320],[1450,400]]) ground.create(x,y,'ground');
+  g.fillStyle(0x388b55).fillRoundedRect(0,0,48,40,12);g.fillStyle(0xffffff).fillCircle(35,10,5);g.generateTexture('dino',48,40);g.clear();
+  g.fillStyle(0x826344).fillRect(0,0,128,32);g.fillStyle(0x5da74b).fillRect(0,0,128,8);g.generateTexture('ground',128,32);g.clear();
+  g.fillStyle(0xb98243).fillRoundedRect(0,0,60,18,3);g.lineStyle(2,0x79502e).strokeRoundedRect(0,0,60,18,3);g.generateTexture('board',60,18);g.clear();
+  g.fillStyle(0x79502e).fillRect(0,0,24,110);g.generateTexture('gate',24,110);g.destroy();
+  this.physics.world.setBounds(0,0,2400,620);
+  for(let x=100;x<2400;x+=190){this.add.rectangle(x,300,24,260,0x91b69a).setDepth(-2);this.add.circle(x,190,80,0x9ac8a1).setDepth(-2);}
+  this.add.rectangle(1472,540,384,110,0x62b8d7).setDepth(-1);
+  this.ground=this.physics.add.staticGroup();
+  for(let x=64;x<2400;x+=128)if(x<1280||x>=1664)this.ground.create(x,500,'ground');
+  for(const [x,y] of [[350,400],[600,310],[850,390],[1100,300]])this.ground.create(x,y,'ground');
   this.player=this.physics.add.image(90,450,'dino').setCollideWorldBounds(true);
-  this.physics.add.collider(this.player,ground);
-  this.cameras.main.setBounds(0,0,2400,540).startFollow(this.player,true,0.1,0.1);
+  this.physics.add.collider(this.player,this.ground);
+  this.gate=this.physics.add.staticImage(1260,429,'gate');this.physics.add.collider(this.player,this.gate);
+  this.cameras.main.setBounds(0,0,2400,540).startFollow(this.player,true,.1,.1);
   this.keys=this.input.keyboard!.createCursorKeys();
-  this.collectibles=this.physics.add.staticGroup();
-  shuffled(items).forEach((item,i)=>{const obj=this.collectibles.create(420+i*400,450,item.id) as Phaser.Physics.Arcade.Image;obj.setDisplaySize(58,58).refreshBody();obj.setData('item',item.id);});
-  this.hud=this.add.text(20,18,'▶ ZAČÍT',{fontSize:'26px',color:'#163c30',backgroundColor:'#ffffff',padding:{x:12,y:8}}).setScrollFactor(0).setDepth(20).setInteractive();
-  this.hud.on('pointerdown',()=>{this.started=true;this.showTask();});
-  this.physics.add.overlap(this.player,this.collectibles,(_player,object)=>{
-   if(!this.started||this.mission.done||this.time.now<this.wrongUntil)return;
-   const obj=object as Phaser.Physics.Arcade.Image;
-   if(obj===this.lastWrong)return;
-   if(this.mission.collect(obj.getData('item'))){obj.disableBody(true,true);this.showTask();}
-   else{this.lastWrong=obj;this.wrongUntil=this.time.now+900;obj.setTint(0xff5555);this.hud.setText('FALSCH');this.time.delayedCall(900,()=>{obj.clearTint();this.showTask();});}
+  const boards=this.physics.add.staticGroup();
+  [[350,370],[600,280],[1100,270]].forEach(([x,y],i)=>{const b=boards.create(x,y,'board') as Phaser.Physics.Arcade.Image;b.setData('id','board-'+i);});
+  this.physics.add.overlap(this.player,boards,(_p,o)=>{
+   if(!this.started)return;const b=o as Phaser.Physics.Arcade.Image;
+   if(this.mission.apply({action:'collect',target:'board',eventId:b.getData('id')})){b.disableBody(true,true);this.refresh();this.speak(['Ein Brett','Zwei Bretter','Drei Bretter. Repariere die Brücke!'][this.mission.progress(bridgeObjectives[0])-1]);}
   });
+  this.add.text(1160,395,'🔨',{fontSize:'42px'}).setInteractive().on('pointerdown',()=>this.repair());
+  this.add.text(1950,420,'🏁',{fontSize:'48px'});
+  this.hud=this.add.text(20,16,'▶ START',{fontSize:'25px',color:'#163c30',backgroundColor:'#ffffff',padding:{x:12,y:8}}).setScrollFactor(0).setDepth(20).setInteractive();
+  this.hud.on('pointerdown',()=>{this.started=true;this.refresh();this.speak(this.mission.active?.instruction||'Geh über die Brücke!');});
+  this.inventory=this.add.text(20,72,'🪵 0 / 3',{fontSize:'24px',color:'#163c30',backgroundColor:'#ffffff'}).setScrollFactor(0).setDepth(20);
   this.input.addPointer(2);
-  const controls: Array<[number,string,keyof typeof this.held]>=[[65,'◀','left'],[155,'▶','right'],[890,'↑','jump']];
-  for(const [x,label,key] of controls){
+  for(const [x,label,key] of [[45,'◀','left'],[145,'▶','right'],[850,'↑','jump']] as const){
    const b=this.add.text(x,430,label,{fontSize:'42px',backgroundColor:'#254f48',padding:{x:18,y:10},color:'#fff'}).setScrollFactor(0).setInteractive().setDepth(10);
-   b.on('pointerdown',()=>{this.held[key]=true;});
-   b.on('pointerup',()=>{this.held[key]=false;});
-   b.on('pointerout',()=>{this.held[key]=false;});
+   b.on('pointerdown',()=>{this.held[key]=true;});b.on('pointerup',()=>{this.held[key]=false;});b.on('pointerout',()=>{this.held[key]=false;});
   }
   this.input.on('pointerupoutside',()=>{this.held={left:false,right:false,jump:false};});
  }
- private showTask(){
-  if(this.mission.done){this.hud.setText('SUPER! ★ 4 / 4');try{localStorage.setItem('forest-complete','true');}catch{}return;}
-  this.hud.setText('🔊 '+this.mission.target.de.toLocaleUpperCase('de-DE')+'  '+this.mission.index+' / 4');
-  void speak(this.mission.target);
+ private refresh(){this.hud.setText('🔊 '+(this.mission.active?.instruction||'GEH ÜBER DIE BRÜCKE!'));this.inventory.setText('🪵 '+this.mission.progress(bridgeObjectives[0])+' / 3');}
+ private repair(){
+  if(!this.started||this.repaired||Math.abs(this.player.x-1200)>150)return;
+  if(!this.mission.apply({action:'repair',target:'bridge',eventId:'repair-1'})){this.speak('Hol drei Bretter!');return;}
+  this.repaired=true;this.gate.disableBody(true,true);
+  for(const x of [1344,1472,1600])this.ground.create(x,500,'ground');
+  this.checkpoint=1200;this.refresh();this.speak('Super! Geh über die Brücke!');
  }
  update(){
-  if(this.lastWrong&&!Phaser.Geom.Intersects.RectangleToRectangle(this.player.getBounds(),this.lastWrong.getBounds()))this.lastWrong=undefined;
-  const left=this.keys.left.isDown||this.held.left, right=this.keys.right.isDown||this.held.right;
-  this.player.setVelocityX(left?-240:right?240:0);
-  if(left||right)this.player.setFlipX(left);
+  if(!this.started||this.won)return;
+  const left=this.keys.left.isDown||this.held.left,right=this.keys.right.isDown||this.held.right;
+  this.player.setVelocityX(left?-240:right?240:0);if(left||right)this.player.setFlipX(left);
   const body=this.player.body as Phaser.Physics.Arcade.Body;
   if((this.keys.up.isDown||this.held.jump)&&body.blocked.down)this.player.setVelocityY(-480);
+  if(this.player.y>570){this.player.setPosition(this.checkpoint,440).setVelocity(0);}
+  if(this.player.x>1170&&this.player.x<1260&&this.mission.active?.action==='repair')this.repair();
+  if(this.repaired&&this.player.x>1950){this.won=true;this.player.setVelocity(0);saveProgress(complete(forest[0],loadProgress()));this.hud.setText('SUPER! ★ LEVEL 1');this.speak('Das hast du geschafft!');}
  }
 }
 new Phaser.Game({type:Phaser.AUTO,parent:'game',width:960,height:540,scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},physics:{default:'arcade',arcade:{gravity:{x:0,y:1000},debug:false}},scene:Forest});
