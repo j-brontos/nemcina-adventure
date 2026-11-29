@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import {speakGerman,stopAudio} from './audio';
 import {installControls} from './controls';
 import {Squirrel} from './squirrel';
 import {Rain} from './rain';
@@ -44,13 +45,7 @@ class Forest extends Phaser.Scene {
  private colorTarget=0;
  private feedbackUntil=0;
  private colors=['ROT','GELB','BLAU'];
- private speak(text:string){
-  if(!this.started||!('speechSynthesis' in window))return;
-  window.speechSynthesis.cancel();
-  const u=new SpeechSynthesisUtterance(text.toLocaleLowerCase('de-DE'));u.lang='de-DE';u.rate=.85;
-  const voice=window.speechSynthesis.getVoices().find(v=>v.lang.startsWith('de'));if(voice)u.voice=voice;
-  window.speechSynthesis.speak(u);
- }
+ private speak(text:string){if(this.started)speakGerman(text);}
  create(){
   this.held={left:false,right:false,jump:false};
   this.requiredBoards=Phaser.Math.Between(2,4);this.colorTarget=Phaser.Math.Between(0,2);this.colorSolved=false;this.feedbackUntil=0;
@@ -99,7 +94,8 @@ class Forest extends Phaser.Scene {
   this.hud=this.add.text(20,16,'▶ START',{fontSize:'25px',color:'#163c30',backgroundColor:'#ffffff',padding:{x:12,y:8}}).setScrollFactor(0).setDepth(20).setInteractive();
   this.hud.on('pointerdown',()=>{this.started=true;this.refresh();this.speak(this.mission.active?.instruction||this.colorInstruction());});
   this.inventory=this.add.text(20,72,'🪵 0 / '+this.requiredBoards,{fontSize:'24px',color:'#163c30',backgroundColor:'#ffffff'}).setScrollFactor(0).setDepth(20);
-  this.add.text(810,16,'⌂',{fontSize:'32px',backgroundColor:'#254f48',padding:{x:12,y:6}}).setScrollFactor(0).setDepth(21).setInteractive().on('pointerdown',()=>{if('speechSynthesis' in window)window.speechSynthesis.cancel();this.scene.start('campaign');});
+  this.add.text(810,16,'⌂',{fontSize:'32px',backgroundColor:'#254f48',padding:{x:12,y:6}}).setScrollFactor(0).setDepth(21).setInteractive().on('pointerdown',()=>{stopAudio();this.scene.start('campaign');});
+  this.events.once(Phaser.Scenes.Events.SHUTDOWN,stopAudio);
   const controls=installControls(this);this.keys=controls.keys;this.held=controls.held;
  }
  private refresh(){this.hud.setText('🔊 '+(this.mission.active?.instruction||this.colorInstruction()));this.inventory.setText('🪵 '+this.mission.progress(this.objectives[0])+' / '+this.requiredBoards+(this.secretFound?'  ★':''));}
