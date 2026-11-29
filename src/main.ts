@@ -1,8 +1,17 @@
 import Phaser from 'phaser';
+import {items, Mission, speak} from './education';
 class Forest extends Phaser.Scene {
  private player!: Phaser.Physics.Arcade.Image;
  private keys!: Phaser.Types.Input.Keyboard.CursorKeys;
  private held = {left:false,right:false,jump:false};
+ private mission=new Mission();
+ private hud!: Phaser.GameObjects.Text;
+ private collectibles!: Phaser.Physics.Arcade.StaticGroup;
+ private started=false;
+ private wrongUntil=0;
+ preload(){
+  for(const item of items)this.load.image(item.id,import.meta.env.BASE_URL+'library/images/'+item.image);
+ }
  create() {
   this.cameras.main.setBackgroundColor('#b9e4df');
   const g=this.make.graphics({x:0,y:0});
@@ -16,7 +25,16 @@ class Forest extends Phaser.Scene {
   this.physics.add.collider(this.player,ground);
   this.cameras.main.setBounds(0,0,2400,540).startFollow(this.player,true,0.1,0.1);
   this.keys=this.input.keyboard!.createCursorKeys();
-  this.add.text(20,18,'DINO – PROTOTYP',{fontSize:'24px',color:'#163c30'}).setScrollFactor(0);
+  this.collectibles=this.physics.add.staticGroup();
+  items.forEach((item,i)=>{const obj=this.collectibles.create(420+i*400,450,item.id) as Phaser.Physics.Arcade.Image;obj.setDisplaySize(58,58).refreshBody();obj.setData('item',item.id);});
+  this.hud=this.add.text(20,18,'▶ ZAČÍT',{fontSize:'26px',color:'#163c30',backgroundColor:'#ffffff',padding:{x:12,y:8}}).setScrollFactor(0).setDepth(20).setInteractive();
+  this.hud.on('pointerdown',()=>{this.started=true;this.showTask();});
+  this.physics.add.overlap(this.player,this.collectibles,(_player,object)=>{
+   if(!this.started||this.mission.done||this.time.now<this.wrongUntil)return;
+   const obj=object as Phaser.Physics.Arcade.Image;
+   if(this.mission.collect(obj.getData('item'))){obj.disableBody(true,true);this.showTask();}
+   else{this.wrongUntil=this.time.now+900;obj.setTint(0xff5555);this.hud.setText('FALSCH');this.time.delayedCall(900,()=>{obj.clearTint();this.showTask();});}
+  });
   this.input.addPointer(2);
   const controls: Array<[number,string,keyof typeof this.held]>=[[65,'◀','left'],[155,'▶','right'],[890,'↑','jump']];
   for(const [x,label,key] of controls){
@@ -25,7 +43,12 @@ class Forest extends Phaser.Scene {
    b.on('pointerup',()=>{this.held[key]=false;});
    b.on('pointerout',()=>{this.held[key]=false;});
   }
-  this.input.on('pointerup',()=>{this.held={left:false,right:false,jump:false};});
+  this.input.on('pointerupoutside',()=>{this.held={left:false,right:false,jump:false};});
+ }
+ private showTask(){
+  if(this.mission.done){this.hud.setText('SUPER! ★ 4 / 4');try{localStorage.setItem('forest-complete','true');}catch{}return;}
+  this.hud.setText('🔊 '+this.mission.target.de.toLocaleUpperCase('de-DE')+'  '+this.mission.index+' / 4');
+  void speak(this.mission.target);
  }
  update(){
   const left=this.keys.left.isDown||this.held.left, right=this.keys.right.isDown||this.held.right;
