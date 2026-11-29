@@ -4,7 +4,8 @@ export interface GameEvent { action:Action; target:string; eventId:string; }
 export class MissionEngine {
  private counts=new Map<string,number>();
  private seen=new Set<string>();
- constructor(readonly objectives:readonly Objective[]) {}
+ readonly objectives: readonly Objective[];
+ constructor(objectives: readonly Objective[]) { this.objectives = objectives; }
  get active(){return this.objectives.find(o=>!o.optional&&!this.finished(o));}
  finished(o:Objective){return (this.counts.get(o.id)||0)>=o.count;}
  get done(){return this.objectives.filter(o=>!o.optional).every(o=>this.finished(o));}
