@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import {installControls} from './controls';
 import {Squirrel} from './squirrel';
 import {Rain} from './rain';
 import {Mushrooms} from './mushrooms';
@@ -72,7 +73,7 @@ class Forest extends Phaser.Scene {
   this.physics.add.collider(this.player,this.ground);
   this.gate=this.physics.add.staticImage(1260,429,'gate');this.physics.add.collider(this.player,this.gate);
   this.cameras.main.setBounds(0,0,2400,540).startFollow(this.player,true,.1,.1);
-  this.keys=this.input.keyboard!.createCursorKeys();
+  
   const boards=this.physics.add.staticGroup();
   Phaser.Utils.Array.Shuffle([[250,390],[420,330],[590,270],[760,340],[1100,330]]).slice(0,this.requiredBoards).forEach(([x,y],i)=>{const b=boards.create(x,y,'board') as Phaser.Physics.Arcade.Image;b.setData('id','board-'+i);});
   this.physics.add.overlap(this.player,boards,(_p,o)=>{
@@ -99,12 +100,7 @@ class Forest extends Phaser.Scene {
   this.hud.on('pointerdown',()=>{this.started=true;this.refresh();this.speak(this.mission.active?.instruction||this.colorInstruction());});
   this.inventory=this.add.text(20,72,'🪵 0 / '+this.requiredBoards,{fontSize:'24px',color:'#163c30',backgroundColor:'#ffffff'}).setScrollFactor(0).setDepth(20);
   this.add.text(810,16,'⌂',{fontSize:'32px',backgroundColor:'#254f48',padding:{x:12,y:6}}).setScrollFactor(0).setDepth(21).setInteractive().on('pointerdown',()=>{if('speechSynthesis' in window)window.speechSynthesis.cancel();this.scene.start('campaign');});
-  if(this.input.manager.pointers.length<3)this.input.addPointer(2);
-  for(const [x,label,key] of [[45,'◀','left'],[145,'▶','right'],[850,'↑','jump']] as const){
-   const b=this.add.text(x,430,label,{fontSize:'42px',backgroundColor:'#254f48',padding:{x:18,y:10},color:'#fff'}).setScrollFactor(0).setInteractive().setDepth(10);
-   b.on('pointerdown',()=>{this.held[key]=true;});b.on('pointerup',()=>{this.held[key]=false;});b.on('pointerout',()=>{this.held[key]=false;});
-  }
-  this.input.on('pointerupoutside',()=>{this.held={left:false,right:false,jump:false};});
+  const controls=installControls(this);this.keys=controls.keys;this.held=controls.held;
  }
  private refresh(){this.hud.setText('🔊 '+(this.mission.active?.instruction||this.colorInstruction()));this.inventory.setText('🪵 '+this.mission.progress(this.objectives[0])+' / '+this.requiredBoards+(this.secretFound?'  ★':''));}
  private colorInstruction(){return this.colorSolved?'GEH ZUM ZIEL!': 'DRÜCK DEN '+['ROTEN','GELBEN','BLAUEN'][this.colorTarget]+' KNOPF!';}
