@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import {installControls} from './controls';
 import {forest,complete,loadProgress,saveProgress} from './campaign';
 export class Rain extends Phaser.Scene {
  constructor(){super('rain');}
@@ -20,7 +21,7 @@ export class Rain extends Phaser.Scene {
  for(let i=0;i<80;i++){const drop=this.add.rectangle(Phaser.Math.Between(0,1800),Phaser.Math.Between(0,450),2,16,0x6b9fb9,.65);this.tweens.add({targets:drop,y:480,duration:Phaser.Math.Between(450,1000),repeat:-1});}
  this.player=this.physics.add.image(90,450,'dino').setCollideWorldBounds(true);this.physics.add.collider(this.player,ground);
  this.gate=this.physics.add.staticImage(550,429,'gate');this.physics.add.collider(this.player,this.gate);
- this.cameras.main.setBounds(0,0,1800,540).startFollow(this.player,true,.1,.1);this.keys=this.input.keyboard!.createCursorKeys();
+ this.cameras.main.setBounds(0,0,1800,540).startFollow(this.player,true,.1,.1);
  const icons=['👢','☂️','🎩'];
  for(const station of [0,1]){
  Phaser.Utils.Array.Shuffle([0,1,2]).forEach((kind,i)=>{
@@ -38,8 +39,7 @@ export class Rain extends Phaser.Scene {
  this.add.text(1550,420,'🏁',{fontSize:'48px'});
  this.hud=this.add.text(20,16,'▶ START',{fontSize:'25px',color:'#163c30',backgroundColor:'#fff',padding:{x:12,y:8}}).setScrollFactor(0).setDepth(20).setInteractive().on('pointerdown',()=>{if(this.done)return;this.started=true;this.hud.setText('🔊 '+this.tasks[this.stage]);this.speak(this.tasks[this.stage]);});
  this.add.text(850,16,'⌂',{fontSize:'32px',backgroundColor:'#254f48',padding:{x:12,y:6}}).setScrollFactor(0).setDepth(21).setInteractive().on('pointerdown',()=>{if('speechSynthesis' in window)speechSynthesis.cancel();this.scene.start('campaign');});
- if(this.input.manager.pointers.length<3)this.input.addPointer(2);
- for(const [x,label,key] of [[45,'◀','left'],[145,'▶','right'],[850,'↑','jump']] as const){const b=this.add.text(x,430,label,{fontSize:'42px',backgroundColor:'#254f48',padding:{x:18,y:10}}).setScrollFactor(0).setDepth(10).setInteractive();b.on('pointerdown',()=>this.held[key]=true);b.on('pointerup',()=>this.held[key]=false);b.on('pointerout',()=>this.held[key]=false);}
+  const controls=installControls(this);this.keys=controls.keys;this.held=controls.held;
  }
  update(){if(!this.started||this.done)return;const left=this.keys.left.isDown||this.held.left,right=this.keys.right.isDown||this.held.right;this.player.setVelocityX(left?-240:right?240:0);const body=this.player.body as Phaser.Physics.Arcade.Body;if((this.keys.up.isDown||this.held.jump)&&body.blocked.down)this.player.setVelocityY(-550);if(this.stage===2&&this.player.x>1550){this.done=true;this.player.setVelocity(0);saveProgress(complete(forest[2],loadProgress()));this.hud.setText('SUPER! ★ LEVEL 3');this.speak('Das hast du geschafft!');}}
 }
