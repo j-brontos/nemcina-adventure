@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import {items, Mission, speak} from './education';
+import {items, Mission, speak, shuffled} from './education';
 class Forest extends Phaser.Scene {
  private player!: Phaser.Physics.Arcade.Image;
  private keys!: Phaser.Types.Input.Keyboard.CursorKeys;
@@ -9,6 +9,7 @@ class Forest extends Phaser.Scene {
  private collectibles!: Phaser.Physics.Arcade.StaticGroup;
  private started=false;
  private wrongUntil=0;
+ private lastWrong?: Phaser.Physics.Arcade.Image;
  preload(){
   for(const item of items)this.load.image(item.id,import.meta.env.BASE_URL+'library/images/'+item.image);
  }
@@ -26,14 +27,15 @@ class Forest extends Phaser.Scene {
   this.cameras.main.setBounds(0,0,2400,540).startFollow(this.player,true,0.1,0.1);
   this.keys=this.input.keyboard!.createCursorKeys();
   this.collectibles=this.physics.add.staticGroup();
-  items.forEach((item,i)=>{const obj=this.collectibles.create(420+i*400,450,item.id) as Phaser.Physics.Arcade.Image;obj.setDisplaySize(58,58).refreshBody();obj.setData('item',item.id);});
+  shuffled(items).forEach((item,i)=>{const obj=this.collectibles.create(420+i*400,450,item.id) as Phaser.Physics.Arcade.Image;obj.setDisplaySize(58,58).refreshBody();obj.setData('item',item.id);});
   this.hud=this.add.text(20,18,'▶ ZAČÍT',{fontSize:'26px',color:'#163c30',backgroundColor:'#ffffff',padding:{x:12,y:8}}).setScrollFactor(0).setDepth(20).setInteractive();
   this.hud.on('pointerdown',()=>{this.started=true;this.showTask();});
   this.physics.add.overlap(this.player,this.collectibles,(_player,object)=>{
    if(!this.started||this.mission.done||this.time.now<this.wrongUntil)return;
    const obj=object as Phaser.Physics.Arcade.Image;
+   if(obj===this.lastWrong)return;
    if(this.mission.collect(obj.getData('item'))){obj.disableBody(true,true);this.showTask();}
-   else{this.wrongUntil=this.time.now+900;obj.setTint(0xff5555);this.hud.setText('FALSCH');this.time.delayedCall(900,()=>{obj.clearTint();this.showTask();});}
+   else{this.lastWrong=obj;this.wrongUntil=this.time.now+900;obj.setTint(0xff5555);this.hud.setText('FALSCH');this.time.delayedCall(900,()=>{obj.clearTint();this.showTask();});}
   });
   this.input.addPointer(2);
   const controls: Array<[number,string,keyof typeof this.held]>=[[65,'◀','left'],[155,'▶','right'],[890,'↑','jump']];
@@ -51,6 +53,7 @@ class Forest extends Phaser.Scene {
   void speak(this.mission.target);
  }
  update(){
+  if(this.lastWrong&&!Phaser.Geom.Intersects.RectangleToRectangle(this.player.getBounds(),this.lastWrong.getBounds()))this.lastWrong=undefined;
   const left=this.keys.left.isDown||this.held.left, right=this.keys.right.isDown||this.held.right;
   this.player.setVelocityX(left?-240:right?240:0);
   if(left||right)this.player.setFlipX(left);
