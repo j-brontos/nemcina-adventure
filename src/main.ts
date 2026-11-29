@@ -12,6 +12,7 @@ class Forest extends Phaser.Scene {
  private repaired=false;
  private won=false;
  private checkpoint=90;
+ private secretFound=false;
  private ground!: Phaser.Physics.Arcade.StaticGroup;
  private gate!: Phaser.Physics.Arcade.Image;
  private speak(text:string){
@@ -22,7 +23,7 @@ class Forest extends Phaser.Scene {
   window.speechSynthesis.speak(u);
  }
  create(){
-  this.mission=new MissionEngine(bridgeObjectives);this.started=false;this.repaired=false;this.won=false;this.checkpoint=90;
+  this.mission=new MissionEngine(bridgeObjectives);this.started=false;this.repaired=false;this.won=false;this.checkpoint=90;this.secretFound=false;
   this.cameras.main.setBackgroundColor('#c5e7dc');
   const g=this.make.graphics({x:0,y:0});
   g.fillStyle(0x388b55).fillRoundedRect(0,0,48,40,12);g.fillStyle(0xffffff).fillCircle(35,10,5);g.generateTexture('dino',48,40);g.clear();
@@ -34,7 +35,7 @@ class Forest extends Phaser.Scene {
   this.add.rectangle(1472,540,384,110,0x62b8d7).setDepth(-1);
   this.ground=this.physics.add.staticGroup();
   for(let x=64;x<2400;x+=128)if(x<1280||x>=1664)this.ground.create(x,500,'ground');
-  for(const [x,y] of [[350,400],[600,310],[850,390],[1100,300]])this.ground.create(x,y,'ground');
+  for(const [x,y] of [[350,400],[600,310],[850,390],[1100,300],[970,220]])this.ground.create(x,y,'ground');
   this.player=this.physics.add.image(90,450,'dino').setCollideWorldBounds(true);
   this.physics.add.collider(this.player,this.ground);
   this.gate=this.physics.add.staticImage(1260,429,'gate');this.physics.add.collider(this.player,this.gate);
@@ -45,6 +46,14 @@ class Forest extends Phaser.Scene {
   this.physics.add.overlap(this.player,boards,(_p,o)=>{
    if(!this.started)return;const b=o as Phaser.Physics.Arcade.Image;
    if(this.mission.apply({action:'collect',target:'board',eventId:b.getData('id')})){b.disableBody(true,true);this.refresh();this.speak(['Ein Brett','Zwei Bretter','Drei Bretter. Repariere die Brücke!'][this.mission.progress(bridgeObjectives[0])-1]);}
+  });
+  const cave=this.add.zone(970,185,80,65);this.physics.add.existing(cave,true);
+  this.add.text(940,145,'★',{fontSize:'38px',color:'#d8a329'});
+  this.physics.add.overlap(this.player,cave,()=>{
+   if(!this.started||this.secretFound)return;
+   if(this.mission.apply({action:'discover',target:'cave',eventId:'secret-cave'})){
+    this.secretFound=true;this.refresh();this.speak('Du hast die Höhle gefunden!');
+   }
   });
   this.add.text(1160,395,'🔨',{fontSize:'42px'}).setInteractive().on('pointerdown',()=>this.repair());
   this.add.text(1950,420,'🏁',{fontSize:'48px'});
@@ -58,7 +67,7 @@ class Forest extends Phaser.Scene {
   }
   this.input.on('pointerupoutside',()=>{this.held={left:false,right:false,jump:false};});
  }
- private refresh(){this.hud.setText('🔊 '+(this.mission.active?.instruction||'GEH ÜBER DIE BRÜCKE!'));this.inventory.setText('🪵 '+this.mission.progress(bridgeObjectives[0])+' / 3');}
+ private refresh(){this.hud.setText('🔊 '+(this.mission.active?.instruction||'GEH ÜBER DIE BRÜCKE!'));this.inventory.setText('🪵 '+this.mission.progress(bridgeObjectives[0])+' / 3'+(this.secretFound?'  ★':''));}
  private repair(){
   if(!this.started||this.repaired||Math.abs(this.player.x-1200)>150)return;
   if(!this.mission.apply({action:'repair',target:'bridge',eventId:'repair-1'})){this.speak('Hol drei Bretter!');return;}
@@ -74,7 +83,7 @@ class Forest extends Phaser.Scene {
   if((this.keys.up.isDown||this.held.jump)&&body.blocked.down)this.player.setVelocityY(-480);
   if(this.player.y>570){this.player.setPosition(this.checkpoint,440).setVelocity(0);}
   if(this.player.x>1170&&this.player.x<1260&&this.mission.active?.action==='repair')this.repair();
-  if(this.repaired&&this.player.x>1950){this.won=true;this.player.setVelocity(0);saveProgress(complete(forest[0],loadProgress()));this.hud.setText('SUPER! ★ LEVEL 1');this.speak('Das hast du geschafft!');}
+  if(this.repaired&&this.player.x>1950){this.won=true;this.player.setVelocity(0);saveProgress(complete(forest[0],loadProgress()));this.hud.setText('SUPER! '+(this.secretFound?'★★':'★')+' LEVEL 1');this.speak('Das hast du geschafft!');}
  }
 }
 new Phaser.Game({type:Phaser.AUTO,parent:'game',width:960,height:540,scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},physics:{default:'arcade',arcade:{gravity:{x:0,y:1000},debug:false}},scene:Forest});
