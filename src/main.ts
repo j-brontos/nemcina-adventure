@@ -101,7 +101,7 @@ class Forest extends Phaser.Scene {
   this.inventory=this.add.text(20,72,'🪵 0 / '+this.requiredBoards,{fontSize:'24px',color:'#163c30',backgroundColor:'#ffffff'}).setScrollFactor(0).setDepth(20);
   this.add.text(810,16,'⌂',{fontSize:'32px',backgroundColor:'#254f48',padding:{x:12,y:6}}).setScrollFactor(0).setDepth(21).setInteractive().on('pointerdown',()=>{stopAudio();this.scene.start('campaign');});
   this.events.once(Phaser.Scenes.Events.SHUTDOWN,stopAudio);
-  const controls=installControls(this);this.keys=controls.keys;this.held=controls.held;
+  const controls=installControls(this,()=>{if(!this.started)this.hud.emit('pointerdown');});this.keys=controls.keys;this.held=controls.held;
  }
  private refresh(){this.hud.setText('🔊 '+(this.mission.active?.instruction||this.colorInstruction()));this.inventory.setText('🪵 '+this.bag.count('board')+' / '+this.requiredBoards+(this.secretFound?'  ★':''));}
  private colorInstruction(){return this.colorSolved?'GEH ZUM ZIEL!': 'DRÜCK DEN '+['ROTEN','GELBEN','BLAUEN'][this.colorTarget]+' KNOPF!';}
