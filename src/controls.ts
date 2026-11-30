@@ -1,20 +1,82 @@
 import Phaser from 'phaser';
-export function installControls(scene:Phaser.Scene,onStart?:()=>void){
- const held={left:false,right:false,jump:false};
- const keys=scene.input.keyboard!.createCursorKeys();
- const owners=new Map<number,keyof typeof held>();
- const sync=()=>{for(const key of ['left','right','jump'] as const)held[key]=Array.from(owners.values()).includes(key);};
- const reset=()=>{owners.clear();sync();};
- const release=(p:Phaser.Input.Pointer)=>{owners.delete(p.id);sync();};
- if(scene.input.manager.pointers.length<4)scene.input.addPointer(4-scene.input.manager.pointers.length);
- for(const [x,label,key] of [[85,'◀','left'],[195,'▶','right'],[875,'↑','jump']] as const){
-  const b=scene.add.rectangle(x,480,100,100,0x254f48,.9).setScrollFactor(0).setDepth(100).setInteractive();
-  scene.add.text(x,480,label,{fontSize:'44px',color:'#fff'}).setOrigin(.5).setScrollFactor(0).setDepth(101);
-  b.on('pointerdown',(p:Phaser.Input.Pointer)=>{onStart?.();owners.set(p.id,key);sync();});
- }
- scene.input.on('pointerup',release);scene.input.on('pointerupoutside',release);
- scene.game.events.on(Phaser.Core.Events.BLUR,reset);
- const start=()=>onStart?.();scene.input.keyboard?.on('keydown',start);
- scene.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>{reset();scene.input.off('pointerup',release);scene.input.off('pointerupoutside',release);scene.input.keyboard?.off('keydown',start);scene.game.events.off(Phaser.Core.Events.BLUR,reset);});
- return {keys,held};
+
+type Action = 'left' | 'right' | 'jump';
+const keyActions: Record<string, Action> = {
+  ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
+  ArrowUp: 'jump', Space: 'jump', KeyW: 'jump',
+};
+
+export function installControls(scene: Phaser.Scene) {
+  const panel = document.querySelector<HTMLElement>('#controls')!;
+  const buttons = Array.from(panel.querySelectorAll<HTMLButtonElement>('button'));
+  const sources = new Map<string, Action>();
+  const listeners = new AbortController();
+  const options = {signal: listeners.signal};
+  let jumpUntil = -Infinity;
+
+  function held(action: Action) {
+    return Array.from(sources.values()).includes(action);
+  }
+  function paint() {
+    for (const button of buttons) button.dataset.held = String(held(button.dataset.action as Action));
+  }
+  function press(id: string, action: Action) {
+    if (action === 'jump' && !held('jump')) jumpUntil = scene.time.now + 150;
+    sources.set(id, action);
+    paint();
+  }
+  function release(id: string) {
+    if (sources.delete(id)) paint();
+  }
+  function reset() {
+    sources.clear();
+    jumpUntil = -Infinity;
+    paint();
+  }
+  for (const button of buttons) {
+    button.addEventListener('pointerdown', event => {
+      if (event.button !== 0) return;
+      event.preventDefault();
+      button.setPointerCapture(event.pointerId);
+      press(String(event.pointerId), button.dataset.action as Action);
+    }, options);
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) {
+      button.addEventListener(type, event => release(String(event.pointerId)), options);
+    }
+    button.addEventListener('contextmenu', event => event.preventDefault(), options);
+  }
+  window.addEventListener('keydown', event => {
+    const action = keyActions[event.code];
+    if (!action || event.altKey || event.ctrlKey || event.metaKey) return;
+    event.preventDefault();
+    if (!event.repeat) press(event.code, action);
+  }, options);
+  window.addEventListener('keyup', event => release(event.code), options);
+  window.addEventListener('blur', reset, options);
+  window.addEventListener('pagehide', reset, options);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) reset(); }, options);
+  scene.events.on(Phaser.Scenes.Events.PAUSE, reset);
+  scene.events.on(Phaser.Scenes.Events.SLEEP, reset);
+  panel.hidden = false;
+  scene.scale.getParentBounds();
+  scene.scale.refresh();
+  scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+    listeners.abort();
+    scene.events.off(Phaser.Scenes.Events.PAUSE, reset);
+    scene.events.off(Phaser.Scenes.Events.SLEEP, reset);
+    reset();
+    panel.hidden = true;
+    scene.scale.getParentBounds();
+    scene.scale.refresh();
+  });
+
+  return (player: Phaser.Physics.Arcade.Image) => {
+    const direction = Number(held('right')) - Number(held('left'));
+    player.setVelocityX(direction * 240);
+    if (direction) player.setFlipX(direction < 0);
+    if (scene.time.now <= jumpUntil && (player.body as Phaser.Physics.Arcade.Body).blocked.down) {
+      player.setVelocityY(-550);
+      jumpUntil = -Infinity;
+    }
+  };
 }

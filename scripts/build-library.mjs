@@ -19,3 +19,6 @@ const result={source:(await readFile(resolve(root,'source-commit.txt'),'utf8')).
 await writeFile(resolve(root,'catalog.json'),JSON.stringify(result,null,2)+'\n');
 console.log('Vocabulary:',entries.size,'Audio:',Object.keys(recordings).length,'Images:',images.size);
 if(!entries.size||!audio.size||!images.size)throw new Error('Incomplete library');
+for (const [de, id] of Object.entries(manifest.imageManifest)) {
+  if (!images.has(id+'.webp')) throw new Error('Missing image for '+de+': '+id);
+}

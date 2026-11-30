@@ -34,13 +34,11 @@ class Forest extends Phaser.Scene {
  constructor(){super('forest');}
 
  private player!: Phaser.Physics.Arcade.Image;
- private keys!: Phaser.Types.Input.Keyboard.CursorKeys;
- private held={left:false,right:false,jump:false};
+ private move!: ReturnType<typeof installControls>;
  private mission=new MissionEngine(bridgeObjectives);
  private hud!: Phaser.GameObjects.Text;
  private bag=new Inventory();
  private inventory!: Phaser.GameObjects.Text;
- private started=false;
  private repaired=false;
  private won=false;
  private checkpoint=90;
@@ -54,13 +52,13 @@ class Forest extends Phaser.Scene {
  private colorTarget=0;
  private feedbackUntil=0;
  private colors=['ROT','GELB','BLAU'];
- private speak(text:string){if(this.started)speakGerman(text);}
+ private speak(text:string){speakGerman(text);}
  create(){
-  this.held={left:false,right:false,jump:false};
+
   this.requiredBoards=Phaser.Math.Between(2,4);this.colorTarget=chooseWord(this.colors);this.colorSolved=false;this.feedbackUntil=0;
   const number=['','EIN','ZWEI','DREI','VIER'][this.requiredBoards];
   this.objectives=bridgeObjectives.map(o=>o.id==='boards'?{...o,count:this.requiredBoards,instruction:'HOL '+number+' BRETTER!'}:o);
-  this.bag.clear();this.mission=new MissionEngine(this.objectives);this.started=false;this.repaired=false;this.won=false;this.checkpoint=90;this.secretFound=false;
+  this.bag.clear();this.mission=new MissionEngine(this.objectives);this.repaired=false;this.won=false;this.checkpoint=90;this.secretFound=false;
   this.cameras.main.setBackgroundColor('#c5e7dc');
 
   this.physics.world.setBounds(0,0,2400,620);
@@ -77,13 +75,13 @@ class Forest extends Phaser.Scene {
   const boards=this.physics.add.staticGroup();
   Phaser.Utils.Array.Shuffle([[250,390],[420,330],[590,270],[760,340],[1100,330]]).slice(0,this.requiredBoards).forEach(([x,y],i)=>{const b=boards.create(x,y,'board') as Phaser.Physics.Arcade.Image;b.setData('id','board-'+i);});
   this.physics.add.overlap(this.player,boards,(_p,o)=>{
-   if(!this.started)return;const b=o as Phaser.Physics.Arcade.Image;
+   const b=o as Phaser.Physics.Arcade.Image;
    if(this.mission.apply({action:'collect',target:'board',eventId:b.getData('id')})){this.bag.add('board');b.disableBody(true,true);this.refresh();const count=this.mission.progress(this.objectives[0]);this.speak(['Ein Brett','Zwei Bretter','Drei Bretter','Vier Bretter'][count-1]+(count===this.requiredBoards?'. Repariere die Brücke!':''));}
   });
   const cave=this.add.zone(930,185,80,65);this.physics.add.existing(cave,true);
   this.add.text(900,145,'★',{fontSize:'38px',color:'#d8a329'});
   this.physics.add.overlap(this.player,cave,()=>{
-   if(!this.started||this.secretFound)return;
+   if(this.secretFound)return;
    if(this.mission.apply({action:'discover',target:'cave',eventId:'secret-cave'})){
     this.secretFound=true;this.refresh();this.speak('Du hast die Höhle gefunden!');
    }
@@ -96,12 +94,14 @@ class Forest extends Phaser.Scene {
    button.on('pointerdown',()=>this.chooseColor(color));
   });
   this.add.text(1950,420,'🏁',{fontSize:'48px'});
-  this.hud=this.add.text(20,16,'▶ START',{fontSize:'25px',color:'#163c30',backgroundColor:'#ffffff',padding:{x:12,y:8}}).setScrollFactor(0).setDepth(20).setInteractive();
-  this.hud.on('pointerdown',()=>{this.started=true;this.refresh();this.speak(this.mission.active?.instruction||this.colorInstruction());});
+  this.hud=this.add.text(20,16,'🔊',{fontSize:'25px',color:'#163c30',backgroundColor:'#ffffff',padding:{x:12,y:8}}).setScrollFactor(0).setDepth(20).setInteractive();
+  const repeatInstruction=()=>{this.refresh();this.speak(this.mission.active?.instruction||this.colorInstruction());};
+  this.hud.on('pointerdown', repeatInstruction);
   this.inventory=this.add.text(20,72,'🪵 0 / '+this.requiredBoards,{fontSize:'24px',color:'#163c30',backgroundColor:'#ffffff'}).setScrollFactor(0).setDepth(20);
   this.add.text(810,16,'⌂',{fontSize:'32px',backgroundColor:'#254f48',padding:{x:12,y:6}}).setScrollFactor(0).setDepth(21).setInteractive().on('pointerdown',()=>{stopAudio();this.scene.start('campaign');});
   this.events.once(Phaser.Scenes.Events.SHUTDOWN,stopAudio);
-  const controls=installControls(this,()=>{if(!this.started)this.hud.emit('pointerdown');});this.keys=controls.keys;this.held=controls.held;
+  this.move=installControls(this);
+  repeatInstruction();
  }
  private refresh(){this.hud.setText('🔊 '+(this.mission.active?.instruction||this.colorInstruction()));this.inventory.setText('🪵 '+this.bag.count('board')+' / '+this.requiredBoards+(this.secretFound?'  ★':''));}
  private colorInstruction(){return this.colorSolved?'GEH ZUM ZIEL!': 'DRÜCK DEN '+['ROTEN','GELBEN','BLAUEN'][this.colorTarget]+' KNOPF!';}
@@ -112,7 +112,7 @@ class Forest extends Phaser.Scene {
   else{this.feedbackUntil=this.time.now+1800;this.hud.setText('FALSCH – '+this.colors[color]);this.speak('Falsch. '+this.colors[color]+'. '+this.colorInstruction());this.time.delayedCall(1800,()=>this.refresh());}
  }
  private repair(){
-  if(!this.started||this.repaired||Math.abs(this.player.x-1200)>150)return;
+  if(this.repaired||Math.abs(this.player.x-1200)>150)return;
   if(this.bag.count('board')<this.requiredBoards){this.speak(this.objectives[0].instruction);return;}
   if(!this.mission.apply({action:'repair',target:'bridge',eventId:'repair-1'})){this.speak(this.objectives[0].instruction);return;}
   this.bag.consume('board',this.requiredBoards);this.repaired=true;this.gate.disableBody(true,true);
@@ -120,14 +120,16 @@ class Forest extends Phaser.Scene {
   this.checkpoint=1200;this.refresh();this.speak('Super! Geh über die Brücke! '+this.colorInstruction());
  }
  update(){
-  if(!this.started||this.won)return;
-  const left=this.keys.left.isDown||this.held.left,right=this.keys.right.isDown||this.held.right;
-  this.player.setVelocityX(left?-240:right?240:0);if(left||right)this.player.setFlipX(left);
-  const body=this.player.body as Phaser.Physics.Arcade.Body;
-  if((this.keys.up.isDown||this.held.jump)&&body.blocked.down)this.player.setVelocityY(-550);
+  if(this.won)return;
+  this.move(this.player);
   if(this.player.y>570){this.player.setPosition(this.checkpoint,440).setVelocity(0);}
   if(this.player.x>1170&&this.player.x<1260&&this.mission.active?.action==='repair')this.repair();
   if(this.repaired&&this.colorSolved&&this.player.x>1950){this.won=true;this.player.setVelocity(0);saveProgress(complete(forest[0],loadProgress()));saveReward(forest[0].id,this.secretFound?2:1, this.secretFound?15:10);this.hud.setText('SUPER! '+(this.secretFound?'★★':'★')+' LEVEL 1');this.speak('Das hast du geschafft!');this.add.text(480,230,'▶ KARTE',{fontSize:'36px',backgroundColor:'#254f48',padding:{x:24,y:16}}).setOrigin(.5).setScrollFactor(0).setDepth(30).setInteractive().on('pointerdown',()=>this.scene.start('campaign'));}
  }
 }
-new Phaser.Game({type:Phaser.AUTO,parent:'game',width:960,height:540,scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},physics:{default:'arcade',arcade:{gravity:{x:0,y:1000},debug:false}},scene:[CampaignMenu,Forest,Squirrel,Rain,Mushrooms,Hedgehog]});
+const game = new Phaser.Game({type:Phaser.AUTO,parent:'game',width:960,height:540,scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},physics:{default:'arcade',arcade:{gravity:{x:0,y:1000},debug:false}},scene:[CampaignMenu,Forest,Squirrel,Rain,Mushrooms,Hedgehog]});
+
+// Local browser tests observe physics while driving the normal UI.
+if (['127.0.0.1', 'localhost'].includes(location.hostname)) {
+  window.dispatchEvent(new CustomEvent('adventure-ready', {detail: game}));
+}

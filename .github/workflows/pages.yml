@@ -1,34 +1,36 @@
 name: Deploy preview to Pages
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
   group: pages
   cancel-in-progress: false
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: npm install
-      - run: npm run build
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist
+  checks:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci.yml
   deploy:
-    needs: build
+    needs: checks
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Deploy
+      - uses: actions/deploy-pages@v4
         id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Confirm the live release
+        env:
+          SITE: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          for attempt in $(seq 1 24); do
+            release=$(curl -fsSL --max-time 10 "${SITE%/}/version.json?release=$GITHUB_SHA" || true)
+            if jq -e --arg sha "$GITHUB_SHA" '.commit == $sha' <<< "$release" >/dev/null && curl -fsSL --max-time 10 "${SITE%/}/" | grep -q 'id="game"'; then exit 0; fi
+            sleep 5
+          done
+          exit 1

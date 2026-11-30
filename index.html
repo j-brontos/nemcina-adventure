@@ -1,1 +1,20 @@
-<!doctype html><html lang="cs"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Dino – Deutsch Abenteuer</title><style>html,body,#game,canvas{touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none}body{overflow:hidden}</style></head><body style="margin:0;background:#152c24"><div id="game"></div><script type="module" src="/src/main.ts"></script></body></html>
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>DINO – DEUTSCH ABENTEUER</title>
+  <link rel="stylesheet" href="/src/game.css">
+</head>
+<body>
+  <main>
+    <div id="game"></div>
+    <nav id="controls" aria-label="STEUERUNG" hidden>
+      <button type="button" data-action="left" aria-label="NACH LINKS">◀</button>
+      <button type="button" data-action="right" aria-label="NACH RECHTS">▶</button>
+      <button type="button" data-action="jump" aria-label="SPRINGEN">↑</button>
+    </nav>
+  </main>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
