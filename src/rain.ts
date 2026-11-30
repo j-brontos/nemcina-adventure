@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import {speakGerman,stopAudio} from './audio';
+import {chooseWord,recordAnswer} from './learning';
 import {installControls} from './controls';
 import {forest,complete,loadProgress,saveProgress} from './campaign';
 export class Rain extends Phaser.Scene {
@@ -30,6 +31,7 @@ export class Rain extends Phaser.Scene {
  const b=this.add.text(x,405,icons[kind],{fontSize:'48px',backgroundColor:'#e6f0f5',padding:{x:6,y:4}}).setInteractive();
  b.on('pointerdown',()=>{
  if(!this.started||this.done||this.stage!==station||Math.abs(this.player.x-x)>150)return;
+ recordAnswer(this.words[station],kind===station);
  if(kind!==station){b.setTint(0xff5555);this.speak('Falsch. '+this.words[kind]+'. '+this.tasks[this.stage]);this.time.delayedCall(900,()=>b.clearTint());return;}
  this.stage++;this.hud.setText('🔊 '+this.tasks[this.stage]);this.speak('Richtig! '+this.words[kind]+'. '+this.tasks[this.stage]);
  this.gate.disableBody(true,true);if(this.stage===1){this.gate=this.physics.add.staticImage(1200,429,'gate');this.physics.add.collider(this.player,this.gate);}
