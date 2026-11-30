@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import {Inventory} from './inventory';
+import {inventoryView} from './inventory-view';
 import {speakGerman,stopAudio} from './audio';
 import {chooseWord,recordAnswer} from './learning';
 import {installControls} from './controls';
@@ -19,7 +20,7 @@ export class Rain extends Phaser.Scene {
  private tasks=['ZIEH DIE GUMMISTIEFEL AN!','NIMM DEN REGENSCHIRM!','GEH ZUM ZIEL!'];
  private speak(text:string){if(this.started)speakGerman(text);}
  create(){
- this.bag.clear();this.stage=0;this.started=false;this.done=false;this.held={left:false,right:false,jump:false};
+ this.bag.clear();const refreshBag=inventoryView(this,this.bag);refreshBag();this.stage=0;this.started=false;this.done=false;this.held={left:false,right:false,jump:false};
  this.cameras.main.setBackgroundColor('#a9c3d2');
  this.physics.world.setBounds(0,0,1800,540);
  const ground=this.physics.add.staticGroup();for(let x=64;x<1800;x+=128)ground.create(x,500,'ground');
@@ -38,9 +39,9 @@ export class Rain extends Phaser.Scene {
  if(!this.started||this.done||this.stage!==station||Math.abs(this.player.x-x)>150)return;
  recordAnswer(this.words[station],kind===station);
  if(kind!==station){b.setTint(0xff5555);this.speak('Falsch. '+this.words[kind]+'. '+this.tasks[this.stage]);this.time.delayedCall(900,()=>b.clearTint());return;}
- this.bag.add(this.ids[kind]);this.stage++;this.hud.setText('🔊 '+this.tasks[this.stage]);this.speak('Richtig! '+this.words[kind]+'. '+this.tasks[this.stage]);
+ this.bag.add(this.ids[kind]);refreshBag();this.stage++;this.hud.setText('🔊 '+this.tasks[this.stage]);this.speak('Richtig! '+this.words[kind]+'. '+this.tasks[this.stage]);
  this.gate.disableBody(true,true);if(this.stage===1){this.gate=this.physics.add.staticImage(1200,429,'gate');this.physics.add.collider(this.player,this.gate);}
- this.add.text(20+station*65,75,icons[kind],{fontSize:'38px'}).setScrollFactor(0).setDepth(20);
+ 
  });
  });
  }
