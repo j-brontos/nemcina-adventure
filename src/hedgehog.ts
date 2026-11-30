@@ -38,7 +38,7 @@ export class Hedgehog extends Phaser.Scene {
  this.hud=this.add.text(20,16,'▶ START',{fontSize:'25px',color:'#163c30',backgroundColor:'#fff',padding:{x:12,y:8}}).setScrollFactor(0).setDepth(20).setInteractive().on('pointerdown',()=>{if(this.done)return;this.started=true;this.hud.setText('🔊 '+this.task());this.speak(this.task());});
  this.add.text(850,16,'⌂',{fontSize:'32px',backgroundColor:'#254f48',padding:{x:12,y:6}}).setScrollFactor(0).setDepth(21).setInteractive().on('pointerdown',()=>{stopAudio();this.scene.start('campaign');});
   this.events.once(Phaser.Scenes.Events.SHUTDOWN,stopAudio);
-  const controls=installControls(this);this.keys=controls.keys;this.held=controls.held;
+  const controls=installControls(this,()=>{if(!this.started)this.hud.emit('pointerdown');});this.keys=controls.keys;this.held=controls.held;
  }
  update(){if(!this.started||this.done)return;const left=this.keys.left.isDown||this.held.left,right=this.keys.right.isDown||this.held.right;this.player.setVelocityX(left?-240:right?240:0);const body=this.player.body as Phaser.Physics.Arcade.Body;if((this.keys.up.isDown||this.held.jump)&&body.blocked.down)this.player.setVelocityY(-550);if(this.stage===3&&((this.direction===0&&this.player.x<260)||(this.direction===1&&this.player.x>1900))){recordAnswer(this.direction===0?'LINKS':'RECHTS',true);this.done=true;this.player.setVelocity(0);saveProgress(complete(forest[4],loadProgress()));saveReward(forest[4].id,1,10);this.hud.setText('SUPER! ★ HERBSTWALD');this.speak('Du hast den Igel gerettet!');}}
 }
