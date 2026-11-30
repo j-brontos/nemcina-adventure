@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import {saveReward} from './rewards';
 import {speakGerman,stopAudio} from './audio';
 import {chooseWord,recordAnswer} from './learning';
 import {installControls} from './controls';
@@ -44,5 +45,5 @@ export class Mushrooms extends Phaser.Scene {
   this.events.once(Phaser.Scenes.Events.SHUTDOWN,stopAudio);
   const controls=installControls(this);this.keys=controls.keys;this.held=controls.held;
  }
- update(){if(!this.started||this.done)return;const left=this.keys.left.isDown||this.held.left,right=this.keys.right.isDown||this.held.right;this.player.setVelocityX(left?-240:right?240:0);const body=this.player.body as Phaser.Physics.Arcade.Body;if((this.keys.up.isDown||this.held.jump)&&body.blocked.down)this.player.setVelocityY(-550);if(this.stage===this.targets.length&&this.player.x>2150){this.done=true;this.player.setVelocity(0);saveProgress(complete(forest[3],loadProgress()));this.hud.setText('SUPER! ★ LEVEL 4');this.speak('Das hast du geschafft!');}}
+ update(){if(!this.started||this.done)return;const left=this.keys.left.isDown||this.held.left,right=this.keys.right.isDown||this.held.right;this.player.setVelocityX(left?-240:right?240:0);const body=this.player.body as Phaser.Physics.Arcade.Body;if((this.keys.up.isDown||this.held.jump)&&body.blocked.down)this.player.setVelocityY(-550);if(this.stage===this.targets.length&&this.player.x>2150){this.done=true;this.player.setVelocity(0);saveProgress(complete(forest[3],loadProgress()));saveReward(forest[3].id,1,10);this.hud.setText('SUPER! ★ LEVEL 4');this.speak('Das hast du geschafft!');}}
 }
