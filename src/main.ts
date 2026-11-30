@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import {speakGerman,stopAudio} from './audio';
+import {chooseWord,recordAnswer} from './learning';
 import {installControls} from './controls';
 import {Squirrel} from './squirrel';
 import {Rain} from './rain';
@@ -11,6 +12,11 @@ class CampaignMenu extends Phaser.Scene {
  constructor(){super('campaign');}
  create(){
   this.cameras.main.setBackgroundColor('#c5e7dc');
+  const g=this.make.graphics({x:0,y:0});
+  g.fillStyle(0x388b55).fillRoundedRect(0,0,48,40,12);g.fillStyle(0xffffff).fillCircle(35,10,5);!this.textures.exists('dino')&&g.generateTexture('dino',48,40);g.clear();
+  g.fillStyle(0x826344).fillRect(0,0,128,32);g.fillStyle(0x5da74b).fillRect(0,0,128,8);!this.textures.exists('ground')&&g.generateTexture('ground',128,32);g.clear();
+  g.fillStyle(0xb98243).fillRoundedRect(0,0,60,18,3);g.lineStyle(2,0x79502e).strokeRoundedRect(0,0,60,18,3);!this.textures.exists('board')&&g.generateTexture('board',60,18);g.clear();
+  g.fillStyle(0x79502e).fillRect(0,0,24,110);!this.textures.exists('gate')&&g.generateTexture('gate',24,110);g.destroy();
   this.add.text(480,45,'HERBSTWALD',{fontSize:'40px',color:'#163c30'}).setOrigin(.5);
   const progress=loadProgress();
   forest.forEach((level,i)=>{
@@ -48,16 +54,12 @@ class Forest extends Phaser.Scene {
  private speak(text:string){if(this.started)speakGerman(text);}
  create(){
   this.held={left:false,right:false,jump:false};
-  this.requiredBoards=Phaser.Math.Between(2,4);this.colorTarget=Phaser.Math.Between(0,2);this.colorSolved=false;this.feedbackUntil=0;
+  this.requiredBoards=Phaser.Math.Between(2,4);this.colorTarget=chooseWord(this.colors);this.colorSolved=false;this.feedbackUntil=0;
   const number=['','EIN','ZWEI','DREI','VIER'][this.requiredBoards];
   this.objectives=bridgeObjectives.map(o=>o.id==='boards'?{...o,count:this.requiredBoards,instruction:'HOL '+number+' BRETTER!'}:o);
   this.mission=new MissionEngine(this.objectives);this.started=false;this.repaired=false;this.won=false;this.checkpoint=90;this.secretFound=false;
   this.cameras.main.setBackgroundColor('#c5e7dc');
-  const g=this.make.graphics({x:0,y:0});
-  g.fillStyle(0x388b55).fillRoundedRect(0,0,48,40,12);g.fillStyle(0xffffff).fillCircle(35,10,5);!this.textures.exists('dino')&&g.generateTexture('dino',48,40);g.clear();
-  g.fillStyle(0x826344).fillRect(0,0,128,32);g.fillStyle(0x5da74b).fillRect(0,0,128,8);!this.textures.exists('ground')&&g.generateTexture('ground',128,32);g.clear();
-  g.fillStyle(0xb98243).fillRoundedRect(0,0,60,18,3);g.lineStyle(2,0x79502e).strokeRoundedRect(0,0,60,18,3);!this.textures.exists('board')&&g.generateTexture('board',60,18);g.clear();
-  g.fillStyle(0x79502e).fillRect(0,0,24,110);!this.textures.exists('gate')&&g.generateTexture('gate',24,110);g.destroy();
+
   this.physics.world.setBounds(0,0,2400,620);
   for(let x=100;x<2400;x+=190){this.add.rectangle(x,300,24,260,0x91b69a).setDepth(-2);this.add.circle(x,190,80,0x9ac8a1).setDepth(-2);}
   this.add.rectangle(1472,540,384,110,0x62b8d7).setDepth(-1);
@@ -102,6 +104,7 @@ class Forest extends Phaser.Scene {
  private colorInstruction(){return this.colorSolved?'GEH ZUM ZIEL!': 'DRÜCK DEN '+['ROTEN','GELBEN','BLAUEN'][this.colorTarget]+' KNOPF!';}
  private chooseColor(color:number){
   if(!this.repaired||this.colorSolved||this.won||this.player.x<1650||this.player.x>1850||this.time.now<this.feedbackUntil)return;
+  recordAnswer(this.colors[this.colorTarget],color===this.colorTarget);
   if(color===this.colorTarget){this.colorSolved=true;this.colorGate.disableBody(true,true);this.refresh();this.speak('Richtig! Geh zum Ziel!');}
   else{this.feedbackUntil=this.time.now+1800;this.hud.setText('FALSCH – '+this.colors[color]);this.speak('Falsch. '+this.colors[color]+'. '+this.colorInstruction());this.time.delayedCall(1800,()=>this.refresh());}
  }
