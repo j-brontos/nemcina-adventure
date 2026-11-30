@@ -1,0 +1,18 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {chooseWord,loadLearning,recordAnswer} from '../src/learning.ts';
+test('weak vocabulary receives higher selection probability',()=>{
+ const words=['ROT','BLAU'];const stats={rot:{correct:0,wrong:10},blau:{correct:10,wrong:0}};
+ let first=0;for(let i=0;i<1000;i++)if(chooseWord(words,stats,()=>i/1000)===0)first++;
+ assert.ok(first>650&&first<850);
+});
+test('known words remain selectable and empty lists fail',()=>{
+ assert.equal(chooseWord(['ROT','BLAU'],{},()=>.99),1);
+ assert.throws(()=>chooseWord([],{}),RangeError);
+});
+test('answers persist across normalized word casing',()=>{
+ const descriptor=Object.getOwnPropertyDescriptor(globalThis,'localStorage');let raw='{}';
+ Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:()=>raw,setItem:(_k,v)=>{raw=v;}}});
+ try{recordAnswer('DIE BIRNE',false);recordAnswer('die Birne',true);assert.deepEqual(loadLearning()['die birne'],{correct:1,wrong:1});raw='invalid';assert.deepEqual(loadLearning(),{});}
+ finally{if(descriptor)Object.defineProperty(globalThis,'localStorage',descriptor);else delete globalThis.localStorage;}
+});
