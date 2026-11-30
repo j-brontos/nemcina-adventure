@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import {Inventory} from './inventory';
 import {speakGerman,stopAudio} from './audio';
 import {chooseWord,recordAnswer} from './learning';
 import {installControls} from './controls';
@@ -36,6 +37,7 @@ class Forest extends Phaser.Scene {
  private held={left:false,right:false,jump:false};
  private mission=new MissionEngine(bridgeObjectives);
  private hud!: Phaser.GameObjects.Text;
+ private bag=new Inventory();
  private inventory!: Phaser.GameObjects.Text;
  private started=false;
  private repaired=false;
@@ -57,7 +59,7 @@ class Forest extends Phaser.Scene {
   this.requiredBoards=Phaser.Math.Between(2,4);this.colorTarget=chooseWord(this.colors);this.colorSolved=false;this.feedbackUntil=0;
   const number=['','EIN','ZWEI','DREI','VIER'][this.requiredBoards];
   this.objectives=bridgeObjectives.map(o=>o.id==='boards'?{...o,count:this.requiredBoards,instruction:'HOL '+number+' BRETTER!'}:o);
-  this.mission=new MissionEngine(this.objectives);this.started=false;this.repaired=false;this.won=false;this.checkpoint=90;this.secretFound=false;
+  this.bag.clear();this.mission=new MissionEngine(this.objectives);this.started=false;this.repaired=false;this.won=false;this.checkpoint=90;this.secretFound=false;
   this.cameras.main.setBackgroundColor('#c5e7dc');
 
   this.physics.world.setBounds(0,0,2400,620);
@@ -75,7 +77,7 @@ class Forest extends Phaser.Scene {
   Phaser.Utils.Array.Shuffle([[250,390],[420,330],[590,270],[760,340],[1100,330]]).slice(0,this.requiredBoards).forEach(([x,y],i)=>{const b=boards.create(x,y,'board') as Phaser.Physics.Arcade.Image;b.setData('id','board-'+i);});
   this.physics.add.overlap(this.player,boards,(_p,o)=>{
    if(!this.started)return;const b=o as Phaser.Physics.Arcade.Image;
-   if(this.mission.apply({action:'collect',target:'board',eventId:b.getData('id')})){b.disableBody(true,true);this.refresh();const count=this.mission.progress(this.objectives[0]);this.speak(['Ein Brett','Zwei Bretter','Drei Bretter','Vier Bretter'][count-1]+(count===this.requiredBoards?'. Repariere die Brücke!':''));}
+   if(this.mission.apply({action:'collect',target:'board',eventId:b.getData('id')})){this.bag.add('board');b.disableBody(true,true);this.refresh();const count=this.mission.progress(this.objectives[0]);this.speak(['Ein Brett','Zwei Bretter','Drei Bretter','Vier Bretter'][count-1]+(count===this.requiredBoards?'. Repariere die Brücke!':''));}
   });
   const cave=this.add.zone(930,185,80,65);this.physics.add.existing(cave,true);
   this.add.text(900,145,'★',{fontSize:'38px',color:'#d8a329'});
@@ -100,7 +102,7 @@ class Forest extends Phaser.Scene {
   this.events.once(Phaser.Scenes.Events.SHUTDOWN,stopAudio);
   const controls=installControls(this);this.keys=controls.keys;this.held=controls.held;
  }
- private refresh(){this.hud.setText('🔊 '+(this.mission.active?.instruction||this.colorInstruction()));this.inventory.setText('🪵 '+this.mission.progress(this.objectives[0])+' / '+this.requiredBoards+(this.secretFound?'  ★':''));}
+ private refresh(){this.hud.setText('🔊 '+(this.mission.active?.instruction||this.colorInstruction()));this.inventory.setText('🪵 '+this.bag.count('board')+' / '+this.requiredBoards+(this.secretFound?'  ★':''));}
  private colorInstruction(){return this.colorSolved?'GEH ZUM ZIEL!': 'DRÜCK DEN '+['ROTEN','GELBEN','BLAUEN'][this.colorTarget]+' KNOPF!';}
  private chooseColor(color:number){
   if(!this.repaired||this.colorSolved||this.won||this.player.x<1650||this.player.x>1850||this.time.now<this.feedbackUntil)return;
@@ -110,8 +112,9 @@ class Forest extends Phaser.Scene {
  }
  private repair(){
   if(!this.started||this.repaired||Math.abs(this.player.x-1200)>150)return;
+  if(this.bag.count('board')<this.requiredBoards){this.speak(this.objectives[0].instruction);return;}
   if(!this.mission.apply({action:'repair',target:'bridge',eventId:'repair-1'})){this.speak(this.objectives[0].instruction);return;}
-  this.repaired=true;this.gate.disableBody(true,true);
+  this.bag.consume('board',this.requiredBoards);this.repaired=true;this.gate.disableBody(true,true);
   for(const x of [1344,1472,1600])this.ground.create(x,500,'ground');
   this.checkpoint=1200;this.refresh();this.speak('Super! Geh über die Brücke! '+this.colorInstruction());
  }
