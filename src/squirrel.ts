@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import {speakGerman,stopAudio} from './audio';
-import {chooseWord,recordAnswer} from './learning';
+import {chooseWord,recordAnswer,instructionLevel} from './learning';
 import {installControls} from './controls';
 import {forest,complete,loadProgress,saveProgress} from './campaign';
 export class Squirrel extends Phaser.Scene {
@@ -8,17 +8,18 @@ export class Squirrel extends Phaser.Scene {
  private player!:Phaser.Physics.Arcade.Image;
  private keys!:Phaser.Types.Input.Keyboard.CursorKeys;
  private held={left:false,right:false,jump:false};
+ private difficulty:1|2|3=1;
  private count=0;private target=0;private required=2;private done=false;private started=false;
  private hud!:Phaser.GameObjects.Text;
  private words=['DIE KASTANIE','DER APFEL','DIE BIRNE','DIE BANANE','DIE ORANGE','DIE KIRSCHE'];
  private plurals=['KASTANIEN','ÄPFEL','BIRNEN','BANANEN','ORANGEN','KIRSCHEN'];
  private ids=['braune-kastanie','roter-apfel','gruene-birne','banane','orange','kirsche'];
  private speak(text:string){if(this.started)speakGerman(text);}
- private task(){return 'BRING MIR '+['','','ZWEI','DREI'][this.required]+' '+this.plurals[this.target]+'!';}
+ private task(){const noun=['EINE KASTANIE','EINEN APFEL','EINE BIRNE','EINE BANANE','EINE ORANGE','EINE KIRSCHE'][this.target];if(this.difficulty===1)return 'BRING MIR '+noun+'!';const number=this.required===2?'ZWEI':'DREI';const adjective=['BRAUNE','ROTE','GRÜNE','GELBE','ORANGEFARBENE','ROTE'][this.target];return 'BRING MIR '+number+' '+(this.difficulty===3?adjective+' ':'')+this.plurals[this.target]+'!';}
  private refresh(){this.hud.setText('🔊 '+this.task()+' '+this.count+'/'+this.required);}
  preload(){this.ids.forEach(id=>{if(!this.textures.exists(id))this.load.image(id,import.meta.env.BASE_URL+'library/images/'+id+'.webp');});}
  create(){
- this.count=0;this.target=chooseWord(this.words);this.required=Phaser.Math.Between(2,3);this.done=false;this.started=false;this.held={left:false,right:false,jump:false};
+ this.count=0;this.target=chooseWord(this.words);this.difficulty=instructionLevel(this.words[this.target]);this.required=this.difficulty===1?1:Phaser.Math.Between(2,3);this.done=false;this.started=false;this.held={left:false,right:false,jump:false};
  this.cameras.main.setBackgroundColor('#d9e8bd');
  const g=this.make.graphics({x:0,y:0});
  if(!this.textures.exists('dino')){g.fillStyle(0x388b55).fillRoundedRect(0,0,48,40,12);g.generateTexture('dino',48,40);g.clear();}
