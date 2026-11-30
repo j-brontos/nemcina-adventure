@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import {saveReward,loadRewards,rewardTotals} from './rewards';
 import {Inventory} from './inventory';
 import {speakGerman,stopAudio} from './audio';
 import {chooseWord,recordAnswer} from './learning';
@@ -19,7 +20,7 @@ class CampaignMenu extends Phaser.Scene {
   g.fillStyle(0xb98243).fillRoundedRect(0,0,60,18,3);g.lineStyle(2,0x79502e).strokeRoundedRect(0,0,60,18,3);!this.textures.exists('board')&&g.generateTexture('board',60,18);g.clear();
   g.fillStyle(0x79502e).fillRect(0,0,24,110);!this.textures.exists('gate')&&g.generateTexture('gate',24,110);g.destroy();
   this.add.text(480,45,'HERBSTWALD',{fontSize:'40px',color:'#163c30'}).setOrigin(.5);
-  const progress=loadProgress();
+  const progress=loadProgress();const totals=rewardTotals(loadRewards());this.add.text(480,505,'★ '+totals.stars+'    🪙 '+totals.coins,{fontSize:'24px',color:'#163c30'}).setOrigin(.5);
   forest.forEach((level,i)=>{
    const open=unlocked(level,progress), ready=true;
    const label=(progress.completed.includes(level.id)?'★ ':open?'▶ ':'🔒 ')+(i+1)+'. '+level.title;
@@ -126,7 +127,7 @@ class Forest extends Phaser.Scene {
   if((this.keys.up.isDown||this.held.jump)&&body.blocked.down)this.player.setVelocityY(-550);
   if(this.player.y>570){this.player.setPosition(this.checkpoint,440).setVelocity(0);}
   if(this.player.x>1170&&this.player.x<1260&&this.mission.active?.action==='repair')this.repair();
-  if(this.repaired&&this.colorSolved&&this.player.x>1950){this.won=true;this.player.setVelocity(0);saveProgress(complete(forest[0],loadProgress()));this.hud.setText('SUPER! '+(this.secretFound?'★★':'★')+' LEVEL 1');this.speak('Das hast du geschafft!');this.add.text(480,230,'▶ KARTE',{fontSize:'36px',backgroundColor:'#254f48',padding:{x:24,y:16}}).setOrigin(.5).setScrollFactor(0).setDepth(30).setInteractive().on('pointerdown',()=>this.scene.start('campaign'));}
+  if(this.repaired&&this.colorSolved&&this.player.x>1950){this.won=true;this.player.setVelocity(0);saveProgress(complete(forest[0],loadProgress()));saveReward(forest[0].id,this.secretFound?2:1, this.secretFound?15:10);this.hud.setText('SUPER! '+(this.secretFound?'★★':'★')+' LEVEL 1');this.speak('Das hast du geschafft!');this.add.text(480,230,'▶ KARTE',{fontSize:'36px',backgroundColor:'#254f48',padding:{x:24,y:16}}).setOrigin(.5).setScrollFactor(0).setDepth(30).setInteractive().on('pointerdown',()=>this.scene.start('campaign'));}
  }
 }
 new Phaser.Game({type:Phaser.AUTO,parent:'game',width:960,height:540,scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},physics:{default:'arcade',arcade:{gravity:{x:0,y:1000},debug:false}},scene:[CampaignMenu,Forest,Squirrel,Rain,Mushrooms,Hedgehog]});
