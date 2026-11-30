@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import {saveReward} from './rewards';
 import {Inventory} from './inventory';
 import {inventoryView} from './inventory-view';
 import {speakGerman,stopAudio} from './audio';
@@ -39,7 +40,7 @@ export class Squirrel extends Phaser.Scene {
  const choices=Phaser.Utils.Array.Shuffle([correctKind,...distractors].flatMap(i=>[i,i,i]));
  const spoken=(kind:number)=>kind===6?'DIE GELBE BIRNE':kind===2&&this.difficulty===3?'DIE GRÜNE BIRNE':this.words[kind];
  choices.forEach((kind,i)=>{const x=280+i*155;const o=group.create(x,450,ids[kind]) as Phaser.Physics.Arcade.Image;o.setDisplaySize(48,48).refreshBody();o.setData('kind',kind);o.setInteractive().on('pointerdown',()=>{if(!this.started||this.done||Math.abs(this.player.x-o.x)>100)return;if(kind===correctKind&&this.count<this.required){recordAnswer(this.words[this.target],true);this.inventory.add(ids[kind]);refreshBag();this.count=this.inventory.count(ids[kind]);o.disableBody(true,true);this.refresh();this.speak(spoken(kind));}else if(kind!==correctKind){recordAnswer(this.words[this.target],false);this.speak('Falsch. '+spoken(kind)+'. '+this.task());o.setTint(0xff5555);this.time.delayedCall(800,()=>o.clearTint());}});});
- const npc=this.add.text(1750,410,'🐿️',{fontSize:'64px'}).setInteractive();npc.on('pointerdown',()=>{if(!this.started||this.done||Math.abs(this.player.x-1750)>120)return;if(this.count!==this.required){this.speak(this.task());return;}if(!this.inventory.consume(ids[correctKind],this.required))return;refreshBag();this.done=true;this.player.setVelocity(0);saveProgress(complete(forest[1],loadProgress()));this.hud.setText('SUPER! ★ LEVEL 2');this.speak('Danke! Das hast du geschafft!');});
+ const npc=this.add.text(1750,410,'🐿️',{fontSize:'64px'}).setInteractive();npc.on('pointerdown',()=>{if(!this.started||this.done||Math.abs(this.player.x-1750)>120)return;if(this.count!==this.required){this.speak(this.task());return;}if(!this.inventory.consume(ids[correctKind],this.required))return;refreshBag();this.done=true;this.player.setVelocity(0);saveProgress(complete(forest[1],loadProgress()));saveReward(forest[1].id,1,10);this.hud.setText('SUPER! ★ LEVEL 2');this.speak('Danke! Das hast du geschafft!');});
  this.hud=this.add.text(20,16,'▶ START',{fontSize:'25px',color:'#163c30',backgroundColor:'#ffffff',padding:{x:12,y:8}}).setScrollFactor(0).setDepth(20).setInteractive().on('pointerdown',()=>{if(this.done)return;this.started=true;this.refresh();this.speak(this.task());});
  this.add.text(850,16,'⌂',{fontSize:'32px',backgroundColor:'#254f48',padding:{x:12,y:6}}).setScrollFactor(0).setDepth(21).setInteractive().on('pointerdown',()=>{stopAudio();this.scene.start('campaign');});
   this.events.once(Phaser.Scenes.Events.SHUTDOWN,stopAudio);
