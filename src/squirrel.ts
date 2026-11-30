@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import {speakGerman,stopAudio} from './audio';
+import {chooseWord,recordAnswer} from './learning';
 import {installControls} from './controls';
 import {forest,complete,loadProgress,saveProgress} from './campaign';
 export class Squirrel extends Phaser.Scene {
@@ -16,7 +17,7 @@ export class Squirrel extends Phaser.Scene {
  private refresh(){this.hud.setText('🔊 '+this.task()+' '+this.count+'/'+this.required);}
  preload(){['braune-kastanie','roter-apfel','gruene-birne'].forEach(id=>this.load.image(id,import.meta.env.BASE_URL+'library/images/'+id+'.webp'));}
  create(){
- this.count=0;this.target=Phaser.Math.Between(0,2);this.required=Phaser.Math.Between(2,3);this.done=false;this.started=false;this.held={left:false,right:false,jump:false};
+ this.count=0;this.target=chooseWord(this.words);this.required=Phaser.Math.Between(2,3);this.done=false;this.started=false;this.held={left:false,right:false,jump:false};
  this.cameras.main.setBackgroundColor('#d9e8bd');
  const g=this.make.graphics({x:0,y:0});
  if(!this.textures.exists('dino')){g.fillStyle(0x388b55).fillRoundedRect(0,0,48,40,12);g.generateTexture('dino',48,40);g.clear();}
@@ -28,7 +29,7 @@ export class Squirrel extends Phaser.Scene {
  this.cameras.main.setBounds(0,0,2100,540).startFollow(this.player,true,.1,.1);
  const group=this.physics.add.staticGroup();const ids=['braune-kastanie','roter-apfel','gruene-birne'];
  const choices=Phaser.Utils.Array.Shuffle([0,0,0,1,1,1,2,2,2]);
- choices.forEach((kind,i)=>{const x=280+i*155;const o=group.create(x,450,ids[kind]) as Phaser.Physics.Arcade.Image;o.setDisplaySize(48,48).refreshBody();o.setData('kind',kind);o.setInteractive().on('pointerdown',()=>{if(!this.started||this.done||Math.abs(this.player.x-o.x)>100)return;if(kind===this.target&&this.count<this.required){this.count++;o.disableBody(true,true);this.refresh();this.speak(this.words[kind]);}else if(kind!==this.target){this.speak('Falsch. '+this.words[kind]+'. '+this.task());o.setTint(0xff5555);this.time.delayedCall(800,()=>o.clearTint());}});});
+ choices.forEach((kind,i)=>{const x=280+i*155;const o=group.create(x,450,ids[kind]) as Phaser.Physics.Arcade.Image;o.setDisplaySize(48,48).refreshBody();o.setData('kind',kind);o.setInteractive().on('pointerdown',()=>{if(!this.started||this.done||Math.abs(this.player.x-o.x)>100)return;if(kind===this.target&&this.count<this.required){recordAnswer(this.words[this.target],true);this.count++;o.disableBody(true,true);this.refresh();this.speak(this.words[kind]);}else if(kind!==this.target){recordAnswer(this.words[this.target],false);this.speak('Falsch. '+this.words[kind]+'. '+this.task());o.setTint(0xff5555);this.time.delayedCall(800,()=>o.clearTint());}});});
  const npc=this.add.text(1750,410,'🐿️',{fontSize:'64px'}).setInteractive();npc.on('pointerdown',()=>{if(!this.started||this.done||Math.abs(this.player.x-1750)>120)return;if(this.count!==this.required){this.speak(this.task());return;}this.done=true;this.player.setVelocity(0);saveProgress(complete(forest[1],loadProgress()));this.hud.setText('SUPER! ★ LEVEL 2');this.speak('Danke! Das hast du geschafft!');});
  this.hud=this.add.text(20,16,'▶ START',{fontSize:'25px',color:'#163c30',backgroundColor:'#ffffff',padding:{x:12,y:8}}).setScrollFactor(0).setDepth(20).setInteractive().on('pointerdown',()=>{if(this.done)return;this.started=true;this.refresh();this.speak(this.task());});
  this.add.text(850,16,'⌂',{fontSize:'32px',backgroundColor:'#254f48',padding:{x:12,y:6}}).setScrollFactor(0).setDepth(21).setInteractive().on('pointerdown',()=>{stopAudio();this.scene.start('campaign');});
