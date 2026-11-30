@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import {saveReward} from './rewards';
 import {Inventory} from './inventory';
 import {inventoryView} from './inventory-view';
 import {speakGerman,stopAudio} from './audio';
@@ -39,5 +40,5 @@ export class Hedgehog extends Phaser.Scene {
   this.events.once(Phaser.Scenes.Events.SHUTDOWN,stopAudio);
   const controls=installControls(this);this.keys=controls.keys;this.held=controls.held;
  }
- update(){if(!this.started||this.done)return;const left=this.keys.left.isDown||this.held.left,right=this.keys.right.isDown||this.held.right;this.player.setVelocityX(left?-240:right?240:0);const body=this.player.body as Phaser.Physics.Arcade.Body;if((this.keys.up.isDown||this.held.jump)&&body.blocked.down)this.player.setVelocityY(-550);if(this.stage===3&&((this.direction===0&&this.player.x<260)||(this.direction===1&&this.player.x>1900))){recordAnswer(this.direction===0?'LINKS':'RECHTS',true);this.done=true;this.player.setVelocity(0);saveProgress(complete(forest[4],loadProgress()));this.hud.setText('SUPER! ★ HERBSTWALD');this.speak('Du hast den Igel gerettet!');}}
+ update(){if(!this.started||this.done)return;const left=this.keys.left.isDown||this.held.left,right=this.keys.right.isDown||this.held.right;this.player.setVelocityX(left?-240:right?240:0);const body=this.player.body as Phaser.Physics.Arcade.Body;if((this.keys.up.isDown||this.held.jump)&&body.blocked.down)this.player.setVelocityY(-550);if(this.stage===3&&((this.direction===0&&this.player.x<260)||(this.direction===1&&this.player.x>1900))){recordAnswer(this.direction===0?'LINKS':'RECHTS',true);this.done=true;this.player.setVelocity(0);saveProgress(complete(forest[4],loadProgress()));saveReward(forest[4].id,1,10);this.hud.setText('SUPER! ★ HERBSTWALD');this.speak('Du hast den Igel gerettet!');}}
 }
