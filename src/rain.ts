@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import {Inventory} from './inventory';
 import {speakGerman,stopAudio} from './audio';
 import {chooseWord,recordAnswer} from './learning';
 import {installControls} from './controls';
@@ -10,6 +11,7 @@ export class Rain extends Phaser.Scene {
  private held={left:false,right:false,jump:false};
  private hud!:Phaser.GameObjects.Text;
  private gate!:Phaser.Physics.Arcade.Image;
+ private bag=new Inventory();
  private stage=0;private started=false;private done=false;
  private words=['DIE GUMMISTIEFEL','DER REGENSCHIRM','DER HUT','DIE REGENJACKE','DER SCHAL','DIE HANDSCHUHE'];
  private ids=['gummistiefel','regenschirm','schwarzer-hut','regenjacke','schal','handschuhe'];
@@ -17,7 +19,7 @@ export class Rain extends Phaser.Scene {
  private tasks=['ZIEH DIE GUMMISTIEFEL AN!','NIMM DEN REGENSCHIRM!','GEH ZUM ZIEL!'];
  private speak(text:string){if(this.started)speakGerman(text);}
  create(){
- this.stage=0;this.started=false;this.done=false;this.held={left:false,right:false,jump:false};
+ this.bag.clear();this.stage=0;this.started=false;this.done=false;this.held={left:false,right:false,jump:false};
  this.cameras.main.setBackgroundColor('#a9c3d2');
  this.physics.world.setBounds(0,0,1800,540);
  const ground=this.physics.add.staticGroup();for(let x=64;x<1800;x+=128)ground.create(x,500,'ground');
@@ -36,7 +38,7 @@ export class Rain extends Phaser.Scene {
  if(!this.started||this.done||this.stage!==station||Math.abs(this.player.x-x)>150)return;
  recordAnswer(this.words[station],kind===station);
  if(kind!==station){b.setTint(0xff5555);this.speak('Falsch. '+this.words[kind]+'. '+this.tasks[this.stage]);this.time.delayedCall(900,()=>b.clearTint());return;}
- this.stage++;this.hud.setText('🔊 '+this.tasks[this.stage]);this.speak('Richtig! '+this.words[kind]+'. '+this.tasks[this.stage]);
+ this.bag.add(this.ids[kind]);this.stage++;this.hud.setText('🔊 '+this.tasks[this.stage]);this.speak('Richtig! '+this.words[kind]+'. '+this.tasks[this.stage]);
  this.gate.disableBody(true,true);if(this.stage===1){this.gate=this.physics.add.staticImage(1200,429,'gate');this.physics.add.collider(this.player,this.gate);}
  this.add.text(20+station*65,75,icons[kind],{fontSize:'38px'}).setScrollFactor(0).setDepth(20);
  });
@@ -48,5 +50,5 @@ export class Rain extends Phaser.Scene {
   this.events.once(Phaser.Scenes.Events.SHUTDOWN,stopAudio);
   const controls=installControls(this);this.keys=controls.keys;this.held=controls.held;
  }
- update(){if(!this.started||this.done)return;const left=this.keys.left.isDown||this.held.left,right=this.keys.right.isDown||this.held.right;this.player.setVelocityX(left?-240:right?240:0);const body=this.player.body as Phaser.Physics.Arcade.Body;if((this.keys.up.isDown||this.held.jump)&&body.blocked.down)this.player.setVelocityY(-550);if(this.stage===2&&this.player.x>1550){this.done=true;this.player.setVelocity(0);saveProgress(complete(forest[2],loadProgress()));this.hud.setText('SUPER! ★ LEVEL 3');this.speak('Das hast du geschafft!');}}
+ update(){if(!this.started||this.done)return;const left=this.keys.left.isDown||this.held.left,right=this.keys.right.isDown||this.held.right;this.player.setVelocityX(left?-240:right?240:0);const body=this.player.body as Phaser.Physics.Arcade.Body;if((this.keys.up.isDown||this.held.jump)&&body.blocked.down)this.player.setVelocityY(-550);if(this.stage===2&&this.bag.count(this.ids[0])>0&&this.bag.count(this.ids[1])>0&&this.player.x>1550){this.done=true;this.player.setVelocity(0);saveProgress(complete(forest[2],loadProgress()));this.hud.setText('SUPER! ★ LEVEL 3');this.speak('Das hast du geschafft!');}}
 }
