@@ -11,7 +11,9 @@ export class Rain extends Phaser.Scene {
  private hud!:Phaser.GameObjects.Text;
  private gate!:Phaser.Physics.Arcade.Image;
  private stage=0;private started=false;private done=false;
- private words=['DIE GUMMISTIEFEL','DER REGENSCHIRM','DER HUT'];
+ private words=['DIE GUMMISTIEFEL','DER REGENSCHIRM','DER HUT','DIE REGENJACKE','DER SCHAL','DIE HANDSCHUHE'];
+ private ids=['gummistiefel','regenschirm','schwarzer-hut','regenjacke','schal','handschuhe'];
+ preload(){for(const id of this.ids)if(!this.textures.exists(id))this.load.image(id,import.meta.env.BASE_URL+'library/images/'+id+'.webp');}
  private tasks=['ZIEH DIE GUMMISTIEFEL AN!','NIMM DEN REGENSCHIRM!','GEH ZUM ZIEL!'];
  private speak(text:string){if(this.started)speakGerman(text);}
  create(){
@@ -24,11 +26,12 @@ export class Rain extends Phaser.Scene {
  this.player=this.physics.add.image(90,450,'dino').setCollideWorldBounds(true);this.physics.add.collider(this.player,ground);
  this.gate=this.physics.add.staticImage(550,429,'gate');this.physics.add.collider(this.player,this.gate);
  this.cameras.main.setBounds(0,0,1800,540).startFollow(this.player,true,.1,.1);
- const icons=['👢','☂️','🎩'];
+ const icons=['👢','☂️','🎩','🧥','🧣','🧤'];
  for(const station of [0,1]){
- Phaser.Utils.Array.Shuffle([0,1,2]).forEach((kind,i)=>{
+ const distractors=Phaser.Utils.Array.Shuffle(this.ids.map((_,i)=>i).filter(i=>i!==station)).slice(0,2);
+ Phaser.Utils.Array.Shuffle([station,...distractors]).forEach((kind,i)=>{
  const x=station*650+280+i*80;
- const b=this.add.text(x,405,icons[kind],{fontSize:'48px',backgroundColor:'#e6f0f5',padding:{x:6,y:4}}).setInteractive();
+ const b=this.add.image(x,435,this.ids[kind]).setDisplaySize(64,64).setInteractive();
  b.on('pointerdown',()=>{
  if(!this.started||this.done||this.stage!==station||Math.abs(this.player.x-x)>150)return;
  recordAnswer(this.words[station],kind===station);
