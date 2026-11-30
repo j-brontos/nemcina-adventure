@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import {speakGerman,stopAudio} from './audio';
+import {chooseWord,recordAnswer} from './learning';
 import {installControls} from './controls';
 import {forest,complete,loadProgress,saveProgress} from './campaign';
 export class Mushrooms extends Phaser.Scene {
@@ -17,7 +18,7 @@ export class Mushrooms extends Phaser.Scene {
  private refresh(){this.hud.setText('🔊 '+this.task()+'  '+this.stage+'/'+this.targets.length);}
  create(){
  this.stage=0;this.started=false;this.done=false;this.cooldown=0;this.held={left:false,right:false,jump:false};
- this.targets=Phaser.Utils.Array.Shuffle([0,1,2,3]).slice(0,3);
+ const remaining=[0,1,2,3];this.targets=[];for(let i=0;i<3;i++){const index=chooseWord(remaining.map(c=>this.names[c]));this.targets.push(remaining.splice(index,1)[0]);}
  this.cameras.main.setBackgroundColor('#d9e8bd');this.physics.world.setBounds(0,0,2300,540);
  const palette=[0xd94a45,0xf2c84b,0x4286d4,0x54a85a];
  const g=this.make.graphics({x:0,y:0});
@@ -32,6 +33,7 @@ export class Mushrooms extends Phaser.Scene {
  this.cooldown=this.time.now+650;this.player.setVelocityY(-620);
  if(m.getData('station')!==this.stage)return;
  const color=m.getData('color') as number;
+ recordAnswer(this.names[this.targets[this.stage]],color===this.targets[this.stage]);
  if(color===this.targets[this.stage]){this.stage++;this.refresh();this.speak('Richtig! '+this.task());m.setAlpha(.55);}
  else{this.speak('Falsch. '+this.names[color]+'. '+this.task());m.setTint(0xff7777);this.time.delayedCall(600,()=>m.clearTint());}
  });
