@@ -23,7 +23,15 @@ class CampaignMenu extends Phaser.Scene {
   const g=this.make.graphics({x:0,y:0});
   g.fillStyle(0x8e5522).fillCircle(18,18,17);g.fillStyle(0xffcb49).fillCircle(18,17,14);g.lineStyle(2,0xffe98d).strokeCircle(18,17,10);g.fillStyle(0xffe98d).fillEllipse(17,17,5,14);if(!this.textures.exists('coin'))g.generateTexture('coin',36,36);g.clear();
   g.fillStyle(0x388b55).fillRoundedRect(0,0,48,40,12);g.fillStyle(0xffffff).fillCircle(35,10,5);!this.textures.exists('dino')&&g.generateTexture('dino',48,40);g.clear();
-  g.fillStyle(0x826344).fillRect(0,0,128,32);g.fillStyle(0x5da74b).fillRect(0,0,128,8);!this.textures.exists('ground')&&g.generateTexture('ground',128,32);g.clear();
+  g.fillStyle(0x794b34).fillRoundedRect(0,1,128,30,7);
+  g.fillStyle(0xaf7750).fillRoundedRect(1,6,126,21,6);
+  for(let i=0;i<8;i++){
+    const x=8+i*16, y=15+(i%3)*3;
+    g.fillStyle(i%2?0xd4a26a:0x916040).fillEllipse(x,y,7,3);
+  }
+  g.fillStyle(0x517735).fillRoundedRect(0,0,128,11,4);
+  for(let x=0;x<128;x+=8)g.fillStyle(x%16?0x91aa43:0xb4bd52).fillEllipse(x+4,3,10,5);
+  !this.textures.exists('ground')&&g.generateTexture('ground',128,32);g.clear();
   g.fillStyle(0xb98243).fillRoundedRect(0,0,60,18,3);g.lineStyle(2,0x79502e).strokeRoundedRect(0,0,60,18,3);!this.textures.exists('board')&&g.generateTexture('board',60,18);g.clear();
   g.fillStyle(0x79502e).fillRect(0,0,24,110);!this.textures.exists('gate')&&g.generateTexture('gate',24,110);g.destroy();
   this.add.image(480,270,'mapArt').setDisplaySize(960,540).setDepth(-2);
@@ -87,7 +95,6 @@ class Forest extends Phaser.Scene {
   this.cameras.main.setBackgroundColor('#c5e7dc');
 
   this.physics.world.setBounds(0,0,2400,620);
-  for(let x=100;x<2400;x+=190){this.add.rectangle(x,300,24,260,0x91b69a).setDepth(-2);this.add.circle(x,190,80,0x9ac8a1).setDepth(-2);}
   this.add.rectangle(1472,540,384,110,0x62b8d7).setDepth(-1);
   this.ground=this.physics.add.staticGroup();
   for(let x=64;x<2400;x+=128)if(x<1280||x>=1664)this.ground.create(x,500,'ground');
