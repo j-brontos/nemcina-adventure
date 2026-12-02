@@ -1,0 +1,438 @@
+{
+  "falsch": [
+    0.0,
+    0.59683
+  ],
+  "der sturm hat die brücke beschädigt": [
+    0.73288,
+    1.60476
+  ],
+  "repariere die brücke": [
+    2.4737,
+    1.16739
+  ],
+  "geh über die brücke": [
+    3.77714,
+    0.83592
+  ],
+  "geh zum ziel": [
+    4.74912,
+    0.84753
+  ],
+  "du hast die höhle gefunden": [
+    5.7327,
+    1.2771
+  ],
+  "das hast du geschafft": [
+    7.14585,
+    0.93374
+  ],
+  "danke": [
+    8.21565,
+    0.44408
+  ],
+  "zieh die gummistiefel an": [
+    8.79578,
+    1.35896
+  ],
+  "nimm den regenschirm": [
+    10.29079,
+    1.0751
+  ],
+  "finde den igel": [
+    11.50195,
+    0.91079
+  ],
+  "geh nach links": [
+    12.5488,
+    0.76417
+  ],
+  "geh nach rechts": [
+    13.44902,
+    0.77959
+  ],
+  "du hast den igel gerettet": [
+    14.36467,
+    1.281
+  ],
+  "der wald ist wieder sicher": [
+    15.78172,
+    1.33506
+  ],
+  "finde die goldene eichel": [
+    17.25283,
+    1.30032
+  ],
+  "sammle die münzen": [
+    18.68921,
+    0.94041
+  ],
+  "wähle einen weg": [
+    19.76567,
+    0.90313
+  ],
+  "hilf den tieren im herbstwald": [
+    20.80485,
+    1.64168
+  ],
+  "die brücke ist fertig": [
+    22.58259,
+    1.01973
+  ],
+  "die goldene eichel": [
+    23.73837,
+    1.09415
+  ],
+  "jetzt bist du dran": [
+    24.96857,
+    0.95537
+  ],
+  "der sturm ist vorbei": [
+    26.06,
+    1.10444
+  ],
+  "bring mir die eichel": [
+    27.3005,
+    1.08848
+  ],
+  "die eiche ist wieder gesund": [
+    28.52503,
+    1.38159
+  ],
+  "der igel folgt dir": [
+    30.04268,
+    1.26762
+  ],
+  "bring den igel nach hause": [
+    31.44635,
+    1.40354
+  ],
+  "hol zwei bretter": [
+    32.98594,
+    0.94014
+  ],
+  "hol drei bretter": [
+    34.06213,
+    0.89365
+  ],
+  "hol vier bretter": [
+    35.09184,
+    0.95247
+  ],
+  "ein brett": [
+    36.18036,
+    0.60717
+  ],
+  "zwei bretter": [
+    36.92358,
+    0.8463
+  ],
+  "drei bretter": [
+    37.90594,
+    0.79542
+  ],
+  "vier bretter": [
+    38.83741,
+    0.72
+  ],
+  "drück den roten knopf": [
+    39.69347,
+    1.14662
+  ],
+  "der rote knopf": [
+    40.97615,
+    0.90798
+  ],
+  "drück den gelben knopf": [
+    42.02018,
+    1.17937
+  ],
+  "der gelbe knopf": [
+    43.3356,
+    1.01429
+  ],
+  "drück den blauen knopf": [
+    44.48594,
+    1.11546
+  ],
+  "der blaue knopf": [
+    45.73746,
+    0.9307
+  ],
+  "spring auf den roten pilz": [
+    46.80422,
+    1.48308
+  ],
+  "spring auf den gelben pilz": [
+    48.42336,
+    1.43859
+  ],
+  "der gelbe pilz": [
+    49.998,
+    0.95492
+  ],
+  "spring auf den blauen pilz": [
+    51.08898,
+    1.42322
+  ],
+  "der blaue pilz": [
+    52.64825,
+    0.9181
+  ],
+  "spring auf den grünen pilz": [
+    53.7024,
+    1.47692
+  ],
+  "der grüne pilz": [
+    55.31537,
+    0.94921
+  ],
+  "bring mir eine kastanie": [
+    56.40063,
+    1.22023
+  ],
+  "nimm die kastanie": [
+    57.75692,
+    1.06639
+  ],
+  "bring dem igel die kastanie": [
+    58.95937,
+    1.51297
+  ],
+  "bring mir zwei kastanien": [
+    60.60839,
+    1.34857
+  ],
+  "bring mir drei kastanien": [
+    62.09302,
+    1.30073
+  ],
+  "bring mir einen apfel": [
+    63.5298,
+    0.96785
+  ],
+  "nimm den apfel": [
+    64.6337,
+    0.86168
+  ],
+  "bring dem igel den apfel": [
+    65.63143,
+    1.45937
+  ],
+  "bring mir zwei äpfel": [
+    67.22685,
+    1.07311
+  ],
+  "bring mir drei äpfel": [
+    68.43601,
+    1.03061
+  ],
+  "bring mir eine birne": [
+    69.60268,
+    0.94889
+  ],
+  "nimm die birne": [
+    70.68762,
+    0.81179
+  ],
+  "bring dem igel die birne": [
+    71.63546,
+    1.22372
+  ],
+  "bring mir zwei birnen": [
+    72.99524,
+    1.13669
+  ],
+  "bring mir drei birnen": [
+    74.26798,
+    1.10889
+  ],
+  "bring mir eine banane": [
+    75.51293,
+    1.10508
+  ],
+  "nimm die banane": [
+    76.75406,
+    0.88902
+  ],
+  "bring dem igel die banane": [
+    77.77914,
+    1.37224
+  ],
+  "bring mir zwei bananen": [
+    79.28744,
+    1.36762
+  ],
+  "bring mir drei bananen": [
+    80.79111,
+    1.2546
+  ],
+  "bring mir eine orange": [
+    82.18177,
+    1.02472
+  ],
+  "nimm die orange": [
+    83.34254,
+    0.79878
+  ],
+  "bring dem igel die orange": [
+    84.27737,
+    1.35968
+  ],
+  "bring mir zwei orangen": [
+    85.77311,
+    1.15224
+  ],
+  "bring mir drei orangen": [
+    87.06141,
+    1.13746
+  ],
+  "bring mir eine kirsche": [
+    88.33492,
+    1.08005
+  ],
+  "nimm die kirsche": [
+    89.55102,
+    0.83002
+  ],
+  "bring dem igel die kirsche": [
+    90.5171,
+    1.35465
+  ],
+  "bring mir zwei kirschen": [
+    92.0078,
+    1.19383
+  ],
+  "bring mir drei kirschen": [
+    93.33769,
+    1.1044
+  ],
+  "bring mir eine eichel": [
+    94.57814,
+    0.96349
+  ],
+  "nimm die eichel": [
+    95.67769,
+    0.8756
+  ],
+  "bring dem igel die eichel": [
+    96.68934,
+    1.37206
+  ],
+  "bring mir zwei eicheln": [
+    98.19746,
+    1.25596
+  ],
+  "bring mir drei eicheln": [
+    99.58948,
+    1.22639
+  ],
+  "bring mir einen tannenzapfen": [
+    100.95193,
+    1.43401
+  ],
+  "nimm den tannenzapfen": [
+    102.522,
+    1.16095
+  ],
+  "bring dem igel den tannenzapfen": [
+    103.819,
+    1.6873
+  ],
+  "bring mir zwei tannenzapfen": [
+    105.64236,
+    1.43166
+  ],
+  "bring mir drei tannenzapfen": [
+    107.21007,
+    1.40821
+  ],
+  "bring mir eine traube": [
+    108.75433,
+    0.97723
+  ],
+  "nimm die traube": [
+    109.86762,
+    0.90658
+  ],
+  "bring dem igel die traube": [
+    110.91025,
+    1.33533
+  ],
+  "bring mir zwei trauben": [
+    112.38163,
+    1.2346
+  ],
+  "bring mir drei trauben": [
+    113.75229,
+    1.04961
+  ],
+  "bring mir zwei grüne birnen": [
+    114.93796,
+    1.40327
+  ],
+  "bring mir zwei gelbe birnen": [
+    116.47728,
+    1.48676
+  ],
+  "bring mir drei grüne birnen": [
+    118.10009,
+    1.46454
+  ],
+  "bring mir drei gelbe birnen": [
+    119.70068,
+    1.46331
+  ],
+  "die gelbe birne": [
+    121.30005,
+    1.03247
+  ],
+  "die gummistiefel": [
+    122.46857,
+    0.92989
+  ],
+  "die regenjacke": [
+    123.53451,
+    0.85664
+  ],
+  "der schal": [
+    124.52721,
+    0.59356
+  ],
+  "die handschuhe": [
+    125.25683,
+    0.70753
+  ],
+  "die eichel": [
+    126.10041,
+    0.70585
+  ],
+  "der tannenzapfen": [
+    126.94231,
+    0.92535
+  ],
+  "die traube": [
+    128.00372,
+    0.6658
+  ],
+  "die münze": [
+    128.80558,
+    0.6434
+  ],
+  "die brücke": [
+    129.58503,
+    0.6215
+  ],
+  "der fluss": [
+    130.34259,
+    0.6273
+  ],
+  "der sturm": [
+    131.10594,
+    0.65025
+  ],
+  "das eichhörnchen": [
+    131.89224,
+    0.96417
+  ]
+}

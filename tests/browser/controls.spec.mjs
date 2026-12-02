@@ -37,7 +37,8 @@ for (const [index, scene] of scenes.entries()) {
     }, completed.slice(0,index));
     await page.goto('/');
     await page.waitForFunction(() => window.testGame?.scene.getScene('campaign')?.children.list.some(o => o.input?.enabled));
-    const enter = await pointOnCanvas(page, 480, 125+index*75);
+    const stop=await page.evaluate(i=>{const o=testGame.scene.getScene('campaign').children.list.find(o=>o.getData('levelIndex')===i);return [o.x,o.y];},index);
+    const enter = await pointOnCanvas(page,...stop);
     if (info.project.use.hasTouch) await page.touchscreen.tap(enter.x,enter.y);
     else await page.mouse.click(enter.x, enter.y);
     await page.waitForFunction(key => window.testGame.scene.getScene(key)?.player?.body?.blocked.down, scene);

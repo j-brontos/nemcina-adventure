@@ -27,3 +27,9 @@ The checked-in Pages workflow runs on main and accepts manual dispatch on main. 
 Full campaign playthroughs, task generation, speech completion and reward integration need dedicated tests. The original scenes still contain fixed feedback timers, prototype graphics and repeated mission UI. The bridge supports two stars and the other levels one. Character slots beyond Dino are placeholders. The input tests do not establish that these features are complete.
 
 Local P0 result on 30 November: all 13 Node tests, the production build and all 20 browser cases passed. The browser matrix crossed five scenes with four profiles. No physical iOS device was connected.
+
+## HERBSTWALD campaign update
+
+The campaign now uses an illustrated map and the local artwork for four selectable characters. The squirrel unlocks after level two, the bird after level three, and the hedgehog after finishing the world. The same collision body drives every character. Movement, airborne pose and landing are animated procedurally. Each level awards one completion star, one for its three physical coins, and one for the hidden acorn. Repeat runs retain the best result. The bridge inventory uses the shared panel. Rain equipment follows the player; the rescued hedgehog accompanies the player home.
+
+The German narration includes 109 indexed cues and the existing imported recordings. Wrong answers lock selection while FALSCH, the selected object's name and the original instruction play. The audio manager releases the highlight at the end of playback. Recent performance affects difficulty. Color-specific fruit requests include both pear colors. The campaign browser test starts with empty storage, enters every level through the map, uses keyboard and pointer input, then reloads and checks saved progress. The two-touch scenario uses mobile Chromium. WebKit tests use mobile device profiles.

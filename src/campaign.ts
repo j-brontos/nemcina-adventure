@@ -22,3 +22,6 @@ export function loadProgress(): Progress {
 export function saveProgress(progress: Progress): void {
  try {localStorage.setItem('adventure-campaign-v1',JSON.stringify(progress));}catch{}
 }
+
+export const herbstwald = {id:'herbstwald', title:'HERBSTWALD', levels:forest} as const;
+export const worlds = [herbstwald];

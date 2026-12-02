@@ -1,28 +1,32 @@
+import {exploration} from './exploration';
+import {foods,foodTask,foodName,type FoodTask} from './food';
+import {answerFeedback} from './feedback';
 import Phaser from 'phaser';
-import {saveReward} from './rewards';
 import {Inventory} from './inventory';
 import {inventoryView} from './inventory-view';
 import {speakGerman,stopAudio} from './audio';
 import {chooseWord,recordAnswer,instructionLevel} from './learning';
 import {installControls} from './controls';
-import {forest,complete,loadProgress,saveProgress} from './campaign';
 export class Squirrel extends Phaser.Scene {
  constructor(){super('squirrel');}
+ private feedback!: ReturnType<typeof answerFeedback>;
+ private finish!: () => void;
  private player!:Phaser.Physics.Arcade.Image;
  private move!: ReturnType<typeof installControls>;
- private difficulty:1|2|3=1;
- private pearColor=2;
  private inventory=new Inventory();
- private count=0;private target=0;private required=2;private done=false;private hud!:Phaser.GameObjects.Text;
- private words=['DIE KASTANIE','DER APFEL','DIE BIRNE','DIE BANANE','DIE ORANGE','DIE KIRSCHE'];
- private plurals=['KASTANIEN','ÄPFEL','BIRNEN','BANANEN','ORANGEN','KIRSCHEN'];
- private ids=['braune-kastanie','roter-apfel','gruene-birne','banane','orange','kirsche'];
+ private count=0;
+ private target=0;
+ private assignment!: FoodTask;
+ private done=false;
+ private hud!:Phaser.GameObjects.Text;
  private speak(text:string){speakGerman(text);}
- private task(){const noun=['EINE KASTANIE','EINEN APFEL','EINE BIRNE','EINE BANANE','EINE ORANGE','EINE KIRSCHE'][this.target];if(this.difficulty===1)return 'BRING MIR '+noun+'!';const number=this.required===2?'ZWEI':'DREI';const adjective=['BRAUNE','ROTE',this.pearColor===6?'GELBE':'GRÜNE','GELBE','ORANGEFARBENE','ROTE'][this.target];return 'BRING MIR '+number+' '+(this.difficulty===3?adjective+' ':'')+this.plurals[this.target]+'!';}
- private refresh(){this.hud.setText('🔊 '+this.task()+' '+this.count+'/'+this.required);}
- preload(){[...this.ids,'gelbe-birne'].forEach(id=>{if(!this.textures.exists(id))this.load.image(id,import.meta.env.BASE_URL+'library/images/'+id+'.webp');});}
+ private task(){return this.assignment.instruction;}
+ private refresh(){this.hud.setText('🔊 '+this.task()+' '+this.count+'/'+this.assignment.count);}
+ preload(){[...foods.map(f=>f.id),'gelbe-birne'].forEach(id=>{if(!this.textures.exists(id))this.load.image(id,import.meta.env.BASE_URL+'library/images/'+id+'.webp');});}
  create(){
- this.inventory.clear();const refreshBag=inventoryView(this,this.inventory);refreshBag();this.count=0;this.target=chooseWord(this.words);this.difficulty=instructionLevel(this.words[this.target]);this.pearColor=this.difficulty===3&&this.target===2?Phaser.Math.Between(0,1)===1?6:2:2;this.required=this.difficulty===1?1:Phaser.Math.Between(2,3);this.done=false;
+ this.feedback=answerFeedback(this);
+ this.inventory.clear();const refreshBag=inventoryView(this,this.inventory);refreshBag();this.count=0;this.target=chooseWord(foods.map(f=>f.name));
+ this.assignment=foodTask(this.target,instructionLevel(foods[this.target].name));this.done=false;
  this.cameras.main.setBackgroundColor('#d9e8bd');
  const g=this.make.graphics({x:0,y:0});
  if(!this.textures.exists('dino')){g.fillStyle(0x388b55).fillRoundedRect(0,0,48,40,12);g.generateTexture('dino',48,40);g.clear();}
@@ -32,18 +36,30 @@ export class Squirrel extends Phaser.Scene {
  for(const [x,y] of [[350,410],[520,340],[690,280],[860,350],[1030,410],[1200,340],[1370,280],[1540,350]])ground.create(x,y,'ground');
  this.player=this.physics.add.image(90,450,'dino').setCollideWorldBounds(true);this.physics.add.collider(this.player,ground);
  this.cameras.main.setBounds(0,0,2100,540).startFollow(this.player,true,.1,.1);
- const group=this.physics.add.staticGroup();const ids=[...this.ids,'gelbe-birne'];const correctKind=this.target===2?this.pearColor:this.target;
- const distractors=Phaser.Utils.Array.Shuffle(this.ids.map((_,i)=>i).filter(i=>i!==this.target)).slice(0,2);
- if(this.difficulty===3&&this.target===2)distractors[0]=correctKind===2?6:2;
- const choices=Phaser.Utils.Array.Shuffle([correctKind,...distractors].flatMap(i=>[i,i,i]));
- const spoken=(kind:number)=>kind===6?'DIE GELBE BIRNE':kind===2&&this.difficulty===3?'DIE GRÜNE BIRNE':this.words[kind];
- choices.forEach((kind,i)=>{const x=280+i*155;const o=group.create(x,450,ids[kind]) as Phaser.Physics.Arcade.Image;o.setDisplaySize(48,48).refreshBody();o.setData('kind',kind);o.setInteractive().on('pointerdown',()=>{if(this.done||Math.abs(this.player.x-o.x)>100)return;if(kind===correctKind&&this.count<this.required){recordAnswer(this.words[this.target],true);this.inventory.add(ids[kind]);refreshBag();this.count=this.inventory.count(ids[kind]);o.disableBody(true,true);this.refresh();this.speak(spoken(kind));}else if(kind!==correctKind){recordAnswer(this.words[this.target],false);this.speak('Falsch. '+spoken(kind)+'. '+this.task());o.setTint(0xff5555);this.time.delayedCall(800,()=>o.clearTint());}});});
- const npc=this.add.text(1750,410,'🐿️',{fontSize:'64px'}).setInteractive();npc.on('pointerdown',()=>{if(this.done||Math.abs(this.player.x-1750)>120)return;if(this.count!==this.required){this.speak(this.task());return;}if(!this.inventory.consume(ids[correctKind],this.required))return;refreshBag();this.done=true;this.player.setVelocity(0);saveProgress(complete(forest[1],loadProgress()));saveReward(forest[1].id,1,10);this.hud.setText('SUPER! ★ LEVEL 2');this.speak('Danke! Das hast du geschafft!');});
+ const group=this.physics.add.staticGroup();
+ const assignment=this.assignment;
+ assignment.choices.forEach((id,i)=>{
+   const item=group.create(280+i*155,450,id) as Phaser.Physics.Arcade.Image;
+   item.setDisplaySize(48,48).refreshBody();
+   item.setInteractive().on('pointerdown',()=>{
+     if(this.done||this.feedback.busy||Math.abs(this.player.x-item.x)>100||this.count>=assignment.count)return;
+     const correct=id===assignment.correct;
+     recordAnswer(foods[this.target].name,correct);
+     if(!correct){
+       void this.feedback.wrong(foodName(id,assignment.variants),this.task(),on=>on?item.setTint(0xff5555):item.clearTint());
+       return;
+     }
+     this.inventory.add(id);refreshBag();this.count=this.inventory.count(id);
+     item.disableInteractive().disableBody(true,true);this.refresh();this.speak(foodName(id,assignment.variants));
+   });
+ });
+ const npc=this.add.image(1775,438,'eichhoernchen').setDisplaySize(72,78).setInteractive();npc.on('pointerdown',()=>{if(this.done||this.feedback.busy||Math.abs(this.player.x-1750)>120)return;if(this.count!==assignment.count){this.speak(this.task());return;}if(!this.inventory.consume(assignment.correct,assignment.count))return;refreshBag();this.done=true;this.finish();});
  this.hud=this.add.text(20,16,'🔊',{fontSize:'25px',color:'#163c30',backgroundColor:'#ffffff',padding:{x:12,y:8}}).setScrollFactor(0).setDepth(20).setInteractive();
- const repeatInstruction=()=>{if(this.done)return;this.refresh();this.speak(this.task());};
+ const repeatInstruction=()=>{if(this.feedback.busy)return;if(this.done)return;this.refresh();this.speak(this.task());};
  this.hud.on('pointerdown',repeatInstruction);
  this.add.text(850,16,'⌂',{fontSize:'32px',backgroundColor:'#254f48',padding:{x:12,y:6}}).setScrollFactor(0).setDepth(21).setInteractive().on('pointerdown',()=>{stopAudio();this.scene.start('campaign');});
   this.events.once(Phaser.Scenes.Events.SHUTDOWN,stopAudio);
+  this.finish=exploration(this,this.player,1);
   this.move=installControls(this);
   repeatInstruction();
  }
